@@ -142,6 +142,9 @@ export const STORE_ERRORS = {
   // shows this to the candidate: a failed exchange answers the model "continue" and the
   // call goes on (a director outage must never stall an interview).
   INTERVIEW_DIRECTOR_FAILED: "Could not update the interview's progress. The call continues.",
+  /** The relay turn door (spark free-interview-link): the engine or the store failed on
+   *  this turn. Retrying the same turn is safe (idempotent per clientTurnId). */
+  INTERVIEW_TURN_FAILED: "The interviewer couldn't answer just now. Please try again.",
   /** The opt-in audio-recording doors (WP3): the candidate's chunk upload and the
    *  recruiter's playback. Both sit on better-sqlite3 AND the local filesystem, so a
    *  thrown message carries the absolute recordings path and the db path. The upload is

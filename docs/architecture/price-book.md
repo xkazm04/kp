@@ -99,6 +99,7 @@ estimate and carries no source or date of its own.
 | --- | --- | --- | --- | --- | --- | --- |
 | openai realtime | USD / conversation minute | 0.15 | estimate | unknown (the comment gives "~$0.06-0.24" public estimates and takes the midpoint; no URL, no date) | unknown | `app/_lib/voice/minute-prices.ts:VOICE_MINUTE_PRICES.openai` |
 | elevenlabs agents | USD / conversation minute | 0.09 | estimate | unknown (the comment gives "~$0.08-0.10/min" and splits the band; no URL, no date) | unknown | `app/_lib/voice/minute-prices.ts:VOICE_MINUTE_PRICES.elevenlabs` |
+| relay (free interview provider) | USD / conversation minute | 0 | known zero | local whisper.cpp + KP's own interviewer engine + browser/Piper speech, no vendor (spark free-interview-link) | n/a | `app/_lib/voice/minute-prices.ts:VOICE_MINUTE_PRICES.relay` |
 | self-hosted realtime voice | USD / conversation minute | 0 | known zero | a session served from a machine the operator runs: `app/_lib/voice/minute-prices.ts:71` | n/a | `app/_lib/voice/minute-prices.ts:voiceMinuteCostUsd` |
 
 ### Message (mail), webhook POST, edge Worker

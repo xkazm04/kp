@@ -217,6 +217,11 @@
           "maxKb": 3099,
           "why": "Named on 2026-11-09 when the group ceiling was lowered to the p95 route after the task hub stopped importing its runners: this route executes a heavy engine itself (not through a hub) and sat above the new p95, so it keeps its own measured ceiling instead of holding the group up for every route."
         },
+        "app/api/interview/turn/route.ts": {
+          "maxModules": 213,
+          "maxKb": 3000,
+          "why": "Named on 2026-12-14 with the route (spark free-interview-link, WP1): the relay turn door rebuilds the interviewer brief after a restart with the SAME directed build /connect runs (interview-run + interview-agenda, voice/relay/relay-brief.ts), so it carries /connect's graph (measured 210 modules / 2928 KB) and keeps a ceiling beside /connect's instead of lifting the group ceiling."
+        },
         "app/api/interview/create/route.ts": {
           "maxModules": 231,
           "maxKb": 3132,

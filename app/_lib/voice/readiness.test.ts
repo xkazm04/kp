@@ -61,7 +61,11 @@ function doubles(script: Partial<Record<VoiceProviderId, () => Promise<VoiceConn
       return run();
     },
   });
-  const adapters = { openai: make("openai", OPENAI_ENV), elevenlabs: make("elevenlabs", ELEVEN_ENV) } as ReadinessAdapters;
+  const adapters = {
+    openai: make("openai", OPENAI_ENV),
+    elevenlabs: make("elevenlabs", ELEVEN_ENV),
+    relay: make("relay", ["KP_VOICE_RELAY"]),
+  } as ReadinessAdapters;
   return { adapters, calls };
 }
 
@@ -169,19 +173,19 @@ test("case 4 — an absent provider is never dialed, and an untyped throw is 'up
 
 test("case 5 — a silent reroute is made visible", () => {
   env({ KP_VOICE_PROVIDER: "elevenlabs", OPENAI_API_KEY: "sk" });
-  const avail = { openai: true, elevenlabs: false };
+  const avail = { openai: true, elevenlabs: false, relay: false };
   const pref = voicePreference(avail);
   assert.deepEqual(pref, { requested: "elevenlabs", honored: false, defaultProvider: "openai" });
   // The strip names the SAME provider the house policy routes new links to.
   assert.equal(pref?.defaultProvider, pickDefaultProvider(null, avail));
 
   env({ KP_VOICE_PROVIDER: "ElevenLabs", ELEVENLABS_API_KEY: "xi", ELEVENLABS_AGENT_ID: "a" });
-  const both = { openai: false, elevenlabs: true };
+  const both = { openai: false, elevenlabs: true, relay: false };
   assert.deepEqual(voicePreference(both), { requested: "elevenlabs", honored: true, defaultProvider: "elevenlabs" });
   assert.equal(voicePreference(both)?.defaultProvider, pickDefaultProvider(null, both));
 
   env({});
-  assert.equal(voicePreference({ openai: true, elevenlabs: false }), null, "no preference set, nothing to report");
+  assert.equal(voicePreference({ openai: true, elevenlabs: false, relay: false }), null, "no preference set, nothing to report");
 });
 
 test("case 6 — probe memory: a GET inside the TTL reads the POST's verdict; after it, unchecked; a GET never mints", async () => {

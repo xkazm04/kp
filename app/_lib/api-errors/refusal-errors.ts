@@ -254,6 +254,15 @@ export const REFUSAL_ERRORS = {
    *  (`failed`), or an `attempt` other than the session's current one — a stale tab of
    *  an earlier connect. Completed and revoked sessions keep their own codes. */
   INTERVIEW_NOT_LIVE: "This interview isn't running right now.",
+  // ---- The free relay provider's turn door (spark free-interview-link, WP1;
+  // app/_lib/voice/relay/relay-types.ts). Answered to the candidate's own browser.
+  /** Another turn of this interview is still being answered (409) — one turn in flight. */
+  INTERVIEW_TURN_BUSY: "The interviewer is still answering. Please wait a moment.",
+  /** A turn carried nothing to hear or read (400): no usable audio and no caption, or no typed text. */
+  INTERVIEW_TURN_EMPTY: "We didn't catch anything. Please try again.",
+  /** The interviewer engine cannot run on this server (503): a policy veto, the offline
+   *  seal, or no engine installed. The reason is in the server log, never here. */
+  INTERVIEW_ENGINE_UNAVAILABLE: "The interviewer isn't available on this server right now.",
   // ---- Opt-in audio recording (WP3). Every one of these is answered to the
   // CANDIDATE'S OWN BROWSER mid-call, which is why they are coded rather than prose:
   // the portal was opened from an invite written in their language. None of them is

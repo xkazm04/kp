@@ -122,6 +122,11 @@ export const PUBLIC_API_EXACT: ReadonlySet<string> = new Set([
   // would have opened both. Token-authed like its three siblings — the credential rides in
   // `x-kp-token`, never in the URL, because this one is a live interview's bearer token.
   "/api/interview/recording",
+  // The free RELAY provider's two candidate doors (spark free-interview-link, WP1): one
+  // turn at a time (audio/text in, the interviewer's words out) and the Piper speech
+  // fallback. Token-authed exactly like /director; neither has a recruiter sibling below it.
+  "/api/interview/turn",
+  "/api/interview/speak",
   // The relay's asynchronous delivery-receipt callback (bounce/complaint/drop), same
   // rationale as /api/billing/webhook and /api/devcase/inbound: a MACHINE posts here,
   // never a browser with a session cookie, so the operator gate would 401 it before its

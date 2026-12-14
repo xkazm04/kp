@@ -103,6 +103,8 @@ const REMEDY_VARS: Record<VoiceProviderId, Partial<Record<VoiceMintCause, VoiceR
     unreachable: { kind: "service", vars: ["ELEVENLABS_BASE_URL"] },
     malformed: { kind: "service", vars: ["ELEVENLABS_BASE_URL"] },
   },
+  // The relay mints nothing upstream (its connect is local), so no mint cause has an env fix.
+  relay: {},
 };
 
 /** The fix a failure cause needs on this provider; timeouts and upstream faults are

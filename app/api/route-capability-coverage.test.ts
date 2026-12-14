@@ -148,6 +148,8 @@ const ALLOWED = new Map<string, string>([
     "interview/recording/route.ts",
     "public token door — the candidate's own microphone upload mid-call, authed by the interview link's capability token in x-kp-token, never a seat (public-routes.ts)",
   ],
+  ["interview/speak/route.ts", "public token door — the relay call's Piper speech fallback, authed by the interview link's capability token, never a seat (public-routes.ts)"],
+  ["interview/turn/route.ts", "public token door — the relay call's turn (spark free-interview-link), authed by the interview link's capability token, never a seat (public-routes.ts)"],
   ["interview/revoke/route.ts", "slice 2 candidate — ungated when this ratchet landed; not yet judged"],
   ["interview/simulate/attach/route.ts", "slice 2 candidate — ungated when this ratchet landed; not yet judged"],
   ["interview/simulate/route.ts", "slice 2 candidate — ungated when this ratchet landed; not yet judged"],

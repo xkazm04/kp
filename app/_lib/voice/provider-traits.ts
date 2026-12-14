@@ -21,8 +21,10 @@ import { VOICE_PROVIDER_ORDER, type VoiceAvailability, type VoiceProviderId } fr
 
 export type VoiceProviderTraits = {
   /** How the browser reaches the provider: a WebRTC peer connection (needs
-   *  RTCPeerConnection, checked by voicePreflightCode) or a signed WebSocket. */
-  readonly transport: "webrtc" | "websocket";
+   *  RTCPeerConnection, checked by voicePreflightCode), a signed WebSocket, or
+   *  "http-turns" — one POST /api/interview/turn per turn to KP itself (the relay:
+   *  no live media channel; its CallTransport finalizes like `immediate`, WP2). */
+  readonly transport: "webrtc" | "websocket" | "http-turns";
   /** Where the interviewer brief is delivered. "server": minted into the session
    *  server-side, so /connect hands the browser no prompt. "client-override": the
    *  provider holds its own agent prompt and the browser pushes the candidate-safe
@@ -39,9 +41,18 @@ export type VoiceProviderTraits = {
    *  protocol at ELEVENLABS_BASE_URL (self-hosted.ts), which decides whether a
    *  given install actually IS local. */
   readonly selfHostable: boolean;
+  /** Whether EVERY session this provider serves runs on this install, with no
+   *  per-minute vendor at all — free by construction, whatever the env says (the relay:
+   *  local transcription, KP's own interviewer engine, browser/Piper speech). */
+  readonly servedLocally: boolean;
+  /** Whether a session may be failed over ONTO or OFF this provider by /connect.
+   *  False for the relay: what the candidate was told (local transcription, an AI
+   *  engine on this machine) and what another provider does are different disclosures,
+   *  so a failure there ends in a coded refusal rather than a silent switch. */
+  readonly failover: boolean;
   /** What identifies the model a session's minutes are attributed to: the
    *  env-resolved realtime model, or the configured agent id. */
-  readonly modelIdentity: "realtime-model" | "agent-id";
+  readonly modelIdentity: "realtime-model" | "agent-id" | "turn-engine";
 };
 
 export const VOICE_PROVIDER_TRAITS: Readonly<Record<VoiceProviderId, VoiceProviderTraits>> = {
@@ -51,6 +62,8 @@ export const VOICE_PROVIDER_TRAITS: Readonly<Record<VoiceProviderId, VoiceProvid
     asrKeywords: false,
     relay: true,
     selfHostable: false,
+    servedLocally: false,
+    failover: true,
     modelIdentity: "realtime-model",
   },
   elevenlabs: {
@@ -59,7 +72,23 @@ export const VOICE_PROVIDER_TRAITS: Readonly<Record<VoiceProviderId, VoiceProvid
     asrKeywords: true,
     relay: false,
     selfHostable: true,
+    servedLocally: false,
+    failover: true,
     modelIdentity: "agent-id",
+  },
+  // spark free-interview-link (WP1): the zero-cost relay. The interviewer brief stays on
+  // the server (the engine holds it), the recognizer is whisper.cpp on this machine (no
+  // keyword bias), and `relay: false` — that trait is OpenAI's transport-only mode for
+  // the intake plane, unrelated to this provider's id.
+  relay: {
+    transport: "http-turns",
+    prompt: "server",
+    asrKeywords: false,
+    relay: false,
+    selfHostable: true,
+    servedLocally: true,
+    failover: false,
+    modelIdentity: "turn-engine",
   },
 };
 
@@ -79,7 +108,11 @@ export function failoverOrder(
   order: readonly VoiceProviderId[] = VOICE_PROVIDER_ORDER,
 ): VoiceProviderId[] {
   const freeOnly = isFree(preferred);
-  return order.filter((id) => id !== preferred && availability[id] === true && (!freeOnly || isFree(id)));
+  // A provider that opts out of failover (the relay) is neither rescued nor a rescuer.
+  if (VOICE_PROVIDER_TRAITS[preferred]?.failover === false) return [];
+  return order.filter(
+    (id) => id !== preferred && availability[id] === true && VOICE_PROVIDER_TRAITS[id]?.failover !== false && (!freeOnly || isFree(id)),
+  );
 }
 
 /** The relay-capable providers, in canonical order. */

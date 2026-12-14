@@ -83,7 +83,8 @@ export function isSelfHostedVoice(env: NodeJS.ProcessEnv = process.env): boolean
 /** SESSION-LEVEL: is THIS session being served by the free provider — and
  *  therefore spending no per-minute credits? Only a provider whose trait row
  *  declares `selfHostable` can be local (VOICE_PROVIDER_TRAITS), and only when
- *  this install points it at a private host.
+ *  this install points it at a private host — or one whose row declares
+ *  `servedLocally` (the relay), which never has a per-minute vendor.
  *
  *  This is the export every money decision belongs on (billing gate, meter
  *  debit, credential-mint throttle, cost estimate). Pass the provider that will
@@ -94,5 +95,9 @@ export function isSelfHostedProvider(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const id = coerceProviderId(provider);
-  return id !== null && VOICE_PROVIDER_TRAITS[id].selfHostable && isSelfHostedVoice(env);
+  if (id === null) return false;
+  const traits = VOICE_PROVIDER_TRAITS[id];
+  // A provider that is ALWAYS served here (the relay) is free whatever the env says.
+  if (traits.servedLocally) return true;
+  return traits.selfHostable && isSelfHostedVoice(env);
 }

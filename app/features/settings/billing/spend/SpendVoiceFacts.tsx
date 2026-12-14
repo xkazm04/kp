@@ -25,6 +25,8 @@ type Report = VoiceReadinessReport & { canProbe: boolean };
 const VOICE_PRODUCT: Record<VoiceProviderId, string> = {
   openai: "OpenAI Realtime",
   elevenlabs: "ElevenLabs Agents",
+  // The free relay (spark free-interview-link): a product name, Do-Not-Translate.
+  relay: "KP Relay",
 };
 
 const DOT: Record<VoiceReadinessState, string> = {

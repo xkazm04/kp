@@ -1,5 +1,6 @@
 import { ElevenLabsVoiceAdapter } from "./elevenlabs.ts";
 import { OpenAiVoiceAdapter } from "./openai.ts";
+import { RelayVoiceAdapter } from "./relay/adapter.ts";
 import { QUICK_SCREEN_MIN } from "../interview-duration.mjs";
 import { PERSONA_CRAFT_RULES, PERSONA_GENDER_GRAMMAR, PERSONA_LANGUAGE_DETECT, PERSONA_ONE_QUESTION } from "../student-interview";
 import { coerceProviderId, VOICE_PROVIDER_ORDER, DEFAULT_VOICE_PROVIDER } from "./types.ts";
@@ -21,6 +22,7 @@ export { elevenLabsBaseUrl, isSelfHostedProvider, isSelfHostedVoice } from "./se
 const adapters: Record<VoiceProviderId, VoiceAdapter> = {
   openai: new OpenAiVoiceAdapter(),
   elevenlabs: new ElevenLabsVoiceAdapter(),
+  relay: new RelayVoiceAdapter(),
 };
 
 export function getVoiceAdapter(id: VoiceProviderId): VoiceAdapter {

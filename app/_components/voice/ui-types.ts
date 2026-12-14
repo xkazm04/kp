@@ -26,4 +26,6 @@ export function portalLanguageHint(locale: string): LangHint {
 export const PROVIDER_LABEL: Record<VoiceProviderId, string> = {
   openai: "OpenAI Realtime",
   elevenlabs: "ElevenLabs Agents",
+  // The free relay (spark free-interview-link): a product name, Do-Not-Translate.
+  relay: "KP Relay",
 };

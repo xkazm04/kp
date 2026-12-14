@@ -85,7 +85,8 @@ test("a 200 probe body carries verdicts, never the minted credential", async () 
     assert.ok(!text.includes(leak), `the body must not carry ${leak}`);
   }
   const states = Object.fromEntries(body.providers.map((r: { provider: string; state: string }) => [r.provider, r.state]));
-  assert.deepEqual(states, { openai: "ready", elevenlabs: "ready" });
+  // The relay (spark free-interview-link) is listed too, absent until KP_VOICE_RELAY=1.
+  assert.deepEqual(states, { openai: "ready", elevenlabs: "ready", relay: "absent" });
 });
 
 test("GET is cheap: it reports the remembered verdicts and mints nothing", async () => {
@@ -100,7 +101,7 @@ test("GET is cheap: it reports the remembered verdicts and mints nothing", async
   assert.equal(minted.mock.callCount(), 0);
   assert.equal(body.offline, false);
   assert.equal(body.canProbe, true);
-  assert.ok(Array.isArray(body.providers) && body.providers.length === 2);
+  assert.ok(Array.isArray(body.providers) && body.providers.length === 3);
 });
 
 test("the 7th probe from one IP inside 10 minutes is refused 429 TOO_MANY_REQUESTS", async () => {

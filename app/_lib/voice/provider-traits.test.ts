@@ -52,6 +52,8 @@ test("the trait table is total and truthful, and browser-safe", () => {
     asrKeywords: false,
     relay: true,
     selfHostable: false,
+    servedLocally: false,
+    failover: true,
     modelIdentity: "realtime-model",
   });
   assert.deepEqual(VOICE_PROVIDER_TRAITS.elevenlabs, {
@@ -60,7 +62,20 @@ test("the trait table is total and truthful, and browser-safe", () => {
     asrKeywords: true,
     relay: false,
     selfHostable: true,
+    servedLocally: false,
+    failover: true,
     modelIdentity: "agent-id",
+  });
+  // spark free-interview-link: the relay — free by construction, never failed over.
+  assert.deepEqual(VOICE_PROVIDER_TRAITS.relay, {
+    transport: "http-turns",
+    prompt: "server",
+    asrKeywords: false,
+    relay: false,
+    selfHostable: true,
+    servedLocally: true,
+    failover: false,
+    modelIdentity: "turn-engine",
   });
   assert.equal(providerTraits("elevenlabs"), VOICE_PROVIDER_TRAITS.elevenlabs);
   // preflight.ts is browser code and reads this table: the module may import only
@@ -70,11 +85,11 @@ test("the trait table is total and truthful, and browser-safe", () => {
 });
 
 test("failoverOrder: the alternates, never the preferred, only the available", () => {
-  assert.deepEqual(failoverOrder("openai", { openai: true, elevenlabs: true }, () => false), ["elevenlabs"]);
-  assert.deepEqual(failoverOrder("openai", { openai: true, elevenlabs: false }, () => false), []);
-  assert.deepEqual(failoverOrder("elevenlabs", { openai: true, elevenlabs: true }, () => false), ["openai"]);
+  assert.deepEqual(failoverOrder("openai", { openai: true, elevenlabs: true, relay: false }, () => false), ["elevenlabs"]);
+  assert.deepEqual(failoverOrder("openai", { openai: true, elevenlabs: false, relay: false }, () => false), []);
+  assert.deepEqual(failoverOrder("elevenlabs", { openai: true, elevenlabs: true, relay: false }, () => false), ["openai"]);
   // A free preferred provider is never rescued onto a paid one.
-  assert.deepEqual(failoverOrder("elevenlabs", { openai: true, elevenlabs: true }, (id) => id === "elevenlabs"), []);
+  assert.deepEqual(failoverOrder("elevenlabs", { openai: true, elevenlabs: true, relay: false }, (id) => id === "elevenlabs"), []);
 });
 
 test("derived vocabulary: the id guard and the availability map read VOICE_PROVIDER_ORDER", () => {
@@ -105,8 +120,8 @@ test("behaviour is unchanged for today's two providers", () => {
 });
 
 test("relay is a trait, not a hardcoded name", () => {
-  assert.equal(relayProvider({ openai: true, elevenlabs: true }), "openai");
-  assert.equal(relayProvider({ openai: false, elevenlabs: true }), null);
+  assert.equal(relayProvider({ openai: true, elevenlabs: true, relay: false }), "openai");
+  assert.equal(relayProvider({ openai: false, elevenlabs: true, relay: false }), null);
   // The 503 names the first relay-capable provider and ITS need, so the intake
   // wire stays { provider: "openai", need: ["OPENAI_API_KEY"] } byte for byte.
   assert.equal(relayFallbackProvider(), "openai");

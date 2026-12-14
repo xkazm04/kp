@@ -32,8 +32,8 @@ function adapters(map: Partial<Record<VoiceProviderId, ConnectableAdapter>>) {
   return { getAdapter, calls };
 }
 
-const bothAvailable: VoiceAvailability = { openai: true, elevenlabs: true };
-const onlyEl: VoiceAvailability = { openai: false, elevenlabs: true };
+const bothAvailable: VoiceAvailability = { openai: true, elevenlabs: true, relay: false };
+const onlyEl: VoiceAvailability = { openai: false, elevenlabs: true, relay: false };
 
 const noPrompt = () => null;
 
@@ -216,7 +216,7 @@ test("a free preferred provider is never rescued onto a paid one — the helper 
 test("more than two providers: alternates are walked in order; all failing rethrows the preferred error", async () => {
   const LOCAL = "local" as VoiceProviderId;
   const order = ["openai", "elevenlabs", LOCAL] as readonly VoiceProviderId[];
-  const availability = { openai: true, elevenlabs: true, local: true } as VoiceAvailability;
+  const availability = { openai: true, elevenlabs: true, local: true } as unknown as VoiceAvailability;
   const LOCAL_CONNECT = { provider: LOCAL, signedUrl: "ws://127.0.0.1/local" } as unknown as VoiceConnect;
 
   const served = adapters({

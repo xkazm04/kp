@@ -45,18 +45,12 @@ import {
   extendedHardStopDeadline,
   hardStopDelayMs,
 } from "../../_components/voice/call-observations";
-import {
-  endCeilingMin,
-  outstandingMustAsks,
-  TOOL_RESULT_CONTINUE,
-  type DirectorState,
-  type DirectorToolCallInput,
-} from "../voice/director";
-import { parseDirectorTool } from "../voice/director-step";
+import { endCeilingMin, outstandingMustAsks, type DirectorToolCallInput } from "../voice/director";
 import { DIRECTOR_TOOL_DEFS, type DirectiveKind } from "../voice/director-types";
+import { OPENING_CUE, runInterviewerTurn, TurnView } from "../interview-turn/turn-loop";
 import { DIRECTOR_HEARTBEAT_MS, SIM_EPOCH_MS, SPEAKING_WPM, spokenMs, spokenPrefix, TURN_LATENCY_MS } from "./clock";
 import { InMemoryDirector, type SimDirectorTurn, type SimExchangeResult } from "./director-loop";
-import { parseCandidateReply, parseInterviewerReply, toolLinesOf, toolResultLine } from "./tool-line";
+import { parseCandidateReply } from "./tool-line";
 import type { SimInstrument } from "./instrument";
 import { situationSha } from "./situations";
 import {
@@ -90,12 +84,10 @@ export const CANDIDATE_HARNESS_PREAMBLE = [
   "The character:",
 ].join("\n");
 
-export const OPENING_CUE = "(The call is connected and the candidate is listening. Begin the interview.)";
-export const CONTINUE_CUE = "(Continue your turn.)";
+// The opening/continue cues and the continuation cap are the SHARED turn logic's
+// (interview-turn/turn-loop.ts), which the relay provider runs too.
+export { CONTINUE_CUE, MAX_CONTINUATIONS, OPENING_CUE } from "../interview-turn/turn-loop";
 export const INTERVIEWER_SILENT_CUE = "(The interviewer says nothing.)";
-
-/** Continuations one interviewer turn may take after tool results. */
-export const MAX_CONTINUATIONS = 2;
 
 export type SimLimits = {
   /** Model calls (both sides) one conversation may spend; reaching it ends the call
@@ -165,42 +157,12 @@ export type RunConversationInput = {
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-/** One speaker's view of the call, folded so roles alternate. */
-class View {
-  private readonly msgs: Msg[] = [];
-  private add(role: Msg["role"], text: string): void {
-    const t = text.trim();
-    if (!t) return;
-    const last = this.msgs[this.msgs.length - 1];
-    if (last && last.role === role) last.content = `${last.content}\n${t}`;
-    else this.msgs.push({ role, content: t });
-  }
-  user(text: string): void {
-    this.add("user", text);
-  }
-  assistant(text: string): void {
-    this.add("assistant", text);
-  }
-  messages(): Msg[] {
-    return this.msgs.map((m) => ({ ...m }));
-  }
-}
+/** One speaker's view of the call, folded so roles alternate (the shared TurnView). */
+const View = TurnView;
 
 class CallCapReached extends Error {}
 
 type EndSignal = { source: SimEndReason; atSimMs: number };
-
-/** Whether the director REFUSED a call — the cases where production's model would have
- *  spoken differently after reading the result. */
-function refused(tool: DirectorToolCallInput, res: SimExchangeResult, before: DirectorState): boolean {
-  const events = res.outcome?.events ?? [];
-  if (events.some((e) => e.kind === "topic_cover_rejected")) return true;
-  if (events.some((e) => e.kind === "end_requested" && e.payload.refused === true)) return true;
-  const args = tool.args !== null && typeof tool.args === "object" ? (tool.args as Record<string, unknown>) : {};
-  if (tool.name === "begin_topic" && typeof args.block_id === "string" && before.coveredBlockIds.includes(args.block_id.trim())) return true;
-  if (tool.name === "report_extra_time" && before.overrunRequestedAtMs === null) return true;
-  return false;
-}
 
 class SimCall {
   private simMs = 0;
@@ -319,39 +281,20 @@ class SimCall {
   async interviewerTurn(): Promise<void> {
     if (this.endSignal && this.simMs + TURN_LATENCY_MS > this.lineDeadline()) return this.endWithoutLine();
     this.advanceTo(this.simMs + TURN_LATENCY_MS, false);
-    const spoken: string[] = [];
-    for (let continuations = 0; ; continuations += 1) {
-      const reply = await this.call(this.input.interviewer, this.ivSystem, this.iv.messages());
-      const parsed = parseInterviewerReply(reply);
-      for (const n of parsed.notes) this.note(n);
-      let anyRefused = false;
-      const results: string[] = [];
-      for (const call of parsed.calls) {
-        const callId = `sim-${++this.callSeq}`;
-        const tool = call.ok ? parseDirectorTool({ callId, name: call.name, args: call.args }) : null;
-        const before = this.director.stateAt(this.now());
-        const res = this.exchange([], tool);
-        const result = res.toolResult ?? TOOL_RESULT_CONTINUE;
-        this.record({ role: "system", text: call.raw, tool: { name: call.name ?? "(unparsed)", args: call.args, result } });
-        results.push(toolResultLine(call.name, result));
-        if (tool && refused(tool, res, before)) anyRefused = true;
-      }
-      const canContinue = continuations < MAX_CONTINUATIONS;
-      const withhold = anyRefused && parsed.spoken !== "" && canContinue;
-      // The stand-in's own context keeps its calls — and its words only if they were said
-      // (and never a harness artifact the parser cut, such as a line it wrote for the
-      // candidate).
-      this.iv.assistant(withhold ? toolLinesOf(parsed) : [toolLinesOf(parsed), parsed.spoken].filter(Boolean).join("\n"));
-      if (withhold) this.note(`harness: withheld the interviewer's words after a refused tool call: ${JSON.stringify(parsed.spoken)}`);
-      else if (parsed.spoken) spoken.push(parsed.spoken);
-      for (const line of results) this.iv.user(line);
-      const needsMore = canContinue && (withhold || (parsed.calls.length > 0 && parsed.spoken === ""));
-      if (!needsMore) break;
-      this.iv.user(CONTINUE_CUE);
-      this.advanceTo(this.simMs + TURN_LATENCY_MS, false);
-    }
-
-    const text = spoken.join(" ").trim();
+    // The shared turn loop (interview-turn/turn-loop.ts): tools first, words after,
+    // withheld on a refusal, at most MAX_CONTINUATIONS continuations.
+    const text = await runInterviewerTurn(this.iv, {
+      complete: (messages) => this.call(this.input.interviewer, this.ivSystem, messages),
+      nextCallId: () => `sim-${++this.callSeq}`,
+      stateNow: () => this.director.stateAt(this.now()),
+      exchange: (tool) => this.exchange([], tool),
+      note: (n) => this.note(n),
+      toolRecorded: (call, result) =>
+        this.record({ role: "system", text: call.raw, tool: { name: call.name ?? "(unparsed)", args: call.args, result } }),
+      beforeContinuation: () => {
+        this.advanceTo(this.simMs + TURN_LATENCY_MS, false);
+      },
+    });
     // A closing line that starts after the handshake's grace is never heard.
     if (this.endSignal && (!text || this.simMs > this.lineDeadline())) return this.endWithoutLine();
     if (!text) {

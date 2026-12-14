@@ -22,6 +22,10 @@ import type { VoiceProviderId } from "./types.ts";
 export const VOICE_MINUTE_PRICES: Record<VoiceProviderId, number> = {
   openai: 0.15,
   elevenlabs: 0.09,
+  // The relay (spark free-interview-link) has no vendor: local whisper.cpp, KP's own
+  // interviewer engine, browser/Piper speech. voiceMinuteCostUsd prices it 0 through
+  // isSelfHostedProvider anyway; the zero here keeps every reader of this table honest.
+  relay: 0,
 };
 
 /** The env var an operator sets to replace the estimate above with the rate they
@@ -33,6 +37,7 @@ export const VOICE_MINUTE_PRICES: Record<VoiceProviderId, number> = {
 const VOICE_MINUTE_PRICE_ENV: Record<VoiceProviderId, string> = {
   openai: "KP_VOICE_MINUTE_USD_OPENAI",
   elevenlabs: "KP_VOICE_MINUTE_USD_ELEVENLABS",
+  relay: "KP_VOICE_MINUTE_USD_RELAY",
 };
 
 /** The per-minute price in force for `provider`: the operator's override when one
@@ -78,7 +83,11 @@ export function voiceMinuteCostUsd(provider: VoiceProviderId, minutes: number): 
  *  stable identity (mirroring how Azure's customer-named deployments are
  *  attributed in MTOK_PRICES), null when unset. */
 export function voiceSessionModel(provider: VoiceProviderId): string | null {
-  if (VOICE_PROVIDER_TRAITS[provider].modelIdentity === "realtime-model") return openAiRealtimeModel();
+  const identity = VOICE_PROVIDER_TRAITS[provider].modelIdentity;
+  if (identity === "realtime-model") return openAiRealtimeModel();
+  // The relay's interviewer engine (voice/relay/relay-llm.ts): the Claude CLI seat, or the
+  // model it was pinned to with KP_RELAY_MODEL.
+  if (identity === "turn-engine") return `claude-cli${process.env.KP_RELAY_MODEL?.trim() ? `:${process.env.KP_RELAY_MODEL.trim()}` : ""}`;
   return process.env.ELEVENLABS_AGENT_ID ?? null;
 }
 

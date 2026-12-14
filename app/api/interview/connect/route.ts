@@ -218,6 +218,11 @@ export async function POST(request: NextRequest) {
       // `need` and `provider` ride ALONGSIDE the code rather than inside an English
       // sentence: the operator debugging a keyless install still gets the exact env
       // vars, while the candidate reads one localized line.
+      // A POLICY veto is not a missing variable (the relay's interviewer engine:
+      // consumer_terms_policy in production without KP_ALLOW_CLI_ENGINE, offline_policy
+      // under KP_OFFLINE): the reason goes to the operator's log, never to the candidate.
+      const reason = adapter.unavailableReason?.() ?? null;
+      if (reason) console.warn(`[interview:connect] provider ${provider} unavailable: ${reason}`);
       return jsonRefusal("INTERVIEW_PROVIDER_UNCONFIGURED", 503, { provider, need: missingVoiceEnv(adapter) });
     }
 

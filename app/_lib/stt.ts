@@ -18,7 +18,7 @@
 // typed `unavailable` — the host says it cannot listen, rather than returning
 // an empty transcript that reads as silence.
 import os from "node:os";
-import { createStt, preferenceFromEnv, type Stt, type SttHost, type SttLogEvent } from "@/packages/voice-stt/src/index";
+import { createStt, preferenceFromEnv, WhisperCppStt, type Stt, type SttHost, type SttLogEvent } from "@/packages/voice-stt/src/index";
 
 export { SttError, STT_PROVIDER_IDS, isSttProviderId, STT_MIME_TYPES, isSttMimeType } from "@/packages/voice-stt/src/index";
 export type { SttProviderId, SttStatus, SttProbe, SttNeeds, SttTranscript } from "@/packages/voice-stt/src/index";
@@ -49,4 +49,18 @@ export function getStt(): Stt {
 /** Test seam: drop the bound instance so env changes are re-read. */
 export function resetSttForTests(): void {
   singleton = null;
+}
+
+let localSingleton: Stt | null = null;
+
+/** ON-DEVICE ONLY: whisper.cpp and nothing else, whatever KP_STT_PROVIDER(S) say. For a
+ *  PUBLIC candidate door (the relay interview's /api/interview/turn, spark
+ *  free-interview-link) — a candidate's voice must never be routed to a cloud engine
+ *  because an operator preferred one for their own dictation, and a public door must
+ *  never spend a metered engine. Unavailable = a typed `unavailable`, never a fallback. */
+export function getLocalStt(): Stt {
+  if (!localSingleton) {
+    localSingleton = createStt({ host, providers: [new WhisperCppStt(host)], preference: { preferred: "whisper_cpp", allowed: ["whisper_cpp"] } });
+  }
+  return localSingleton;
 }

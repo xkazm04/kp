@@ -10,7 +10,7 @@
 // provider as absent/broken/ready with a setup hint, and speak() throws a typed
 // `unavailable` — the host renders text, never a broken speaker.
 import os from "node:os";
-import { createTts, preferenceFromEnv, type Tts, type TtsHost, type TtsLogEvent } from "@/packages/voice-tts/src/index";
+import { createTts, PiperTts, preferenceFromEnv, type Tts, type TtsHost, type TtsLogEvent } from "@/packages/voice-tts/src/index";
 
 export { TtsError, TTS_PROVIDER_IDS, isTtsProviderId } from "@/packages/voice-tts/src/index";
 export type { TtsProviderId, TtsStatus, TtsProbe } from "@/packages/voice-tts/src/index";
@@ -38,4 +38,17 @@ export function getTts(): Tts {
 /** Test seam: drop the bound instance so env changes are re-read. */
 export function resetTtsForTests(): void {
   singleton = null;
+}
+
+let piperSingleton: Tts | null = null;
+
+/** PIPER ONLY (on-device, cs/en), whatever KP_TTS_PROVIDER(S) say. For a PUBLIC
+ *  candidate door (/api/interview/speak, spark free-interview-link): a token holder must
+ *  never be able to spend a metered cloud voice, so the registry is built with Piper as
+ *  the only member — nothing to fall back to. */
+export function getPiperTts(): Tts {
+  if (!piperSingleton) {
+    piperSingleton = createTts({ host, providers: [new PiperTts(host)], preference: { preferred: "piper", allowed: ["piper"] } });
+  }
+  return piperSingleton;
 }

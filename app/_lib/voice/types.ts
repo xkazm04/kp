@@ -4,13 +4,17 @@
 // the provider over WebRTC (OpenAI) or the provider SDK (ElevenLabs).
 
 import type { IntakeChoiceSet } from "../intake-choices";
+import type { RelayConnect } from "./relay/relay-types";
 
 // The provider vocabulary, written ONCE: the id union, the preference order, the id
 // guard and the availability map all derive from this literal array, and each
 // provider's behaviour lives in its row of VOICE_PROVIDER_TRAITS
 // (./provider-traits.ts). Adding a realtime provider is one id here, one trait row
 // and one adapter.
-const VOICE_PROVIDER_IDS = ["openai", "elevenlabs"] as const;
+// "relay" (spark free-interview-link) is LAST on purpose: it is the zero-cost provider an
+// install enables explicitly (KP_VOICE_RELAY=1), and being last keeps the default order of
+// every existing install exactly as it was.
+const VOICE_PROVIDER_IDS = ["openai", "elevenlabs", "relay"] as const;
 
 export type VoiceProviderId = (typeof VOICE_PROVIDER_IDS)[number];
 
@@ -65,7 +69,9 @@ export type ElevenLabsConnect = {
   signedUrl: string;
 };
 
-export type VoiceConnect = OpenAiConnect | ElevenLabsConnect;
+export type { RelayConnect };
+
+export type VoiceConnect = OpenAiConnect | ElevenLabsConnect | RelayConnect;
 
 export type VoiceAvailability = Record<VoiceProviderId, boolean>;
 
@@ -108,6 +114,10 @@ export interface VoiceAdapter {
   readonly requiredEnv: readonly string[];
   /** True when the required API keys/agent are configured. */
   available(): boolean;
+  /** Why available() is false when the answer is NOT a missing env var — a policy veto
+   *  such as `consumer_terms_policy` or `offline_policy` (relay). Operator-facing, for
+   *  the log line; never sent to a candidate. Optional: env-only adapters omit it. */
+  unavailableReason?(): string | null;
   /** Mint browser-safe, short-lived credentials for one session. */
   // `relay` (optional; OpenAI honors it, others may ignore): transport-only
   // mode — VAD + transcription stay on, the provider NEVER speaks on its own;

@@ -12,6 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { VOICE_MINUTE_PRICES, voiceMinuteCostUsd, voiceMinutePriceUsd, voiceSessionModel, voiceUsageRow } from "./minute-prices.ts";
 import { VOICE_PROVIDER_ORDER } from "./types.ts";
+import { VOICE_PROVIDER_TRAITS } from "./provider-traits.ts";
 
 // Run `fn` with the given env vars set (undefined ⇒ cleared), restoring the
 // previous values after — the model resolvers read process.env live, so the
@@ -39,7 +40,9 @@ test("every voice provider has a per-minute price (coverage contract, mirroring 
   for (const provider of VOICE_PROVIDER_ORDER) {
     const price = VOICE_MINUTE_PRICES[provider];
     assert.equal(typeof price, "number", `${provider} must carry a per-minute price`);
-    assert.ok(price > 0 && price < 1, `${provider} per-minute price must be a plausible USD figure`);
+    // A provider served wholly on this install (the relay) has no vendor: exactly 0.
+    if (VOICE_PROVIDER_TRAITS[provider].servedLocally) assert.equal(price, 0, `${provider} is served locally and must cost 0`);
+    else assert.ok(price > 0 && price < 1, `${provider} per-minute price must be a plausible USD figure`);
   }
 });
 

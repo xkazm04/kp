@@ -25,8 +25,8 @@ import {
 import { readFileSync } from "node:fs";
 import { armConnectTimeout, createTimerRegistry, type Clock } from "./timer-registry.ts";
 
-const configured = { elevenlabs: true, openai: true };
-const keyless = { elevenlabs: false, openai: false };
+const configured = { elevenlabs: true, openai: true, relay: false };
+const keyless = { elevenlabs: false, openai: false, relay: false };
 
 test("a failed probe is UNKNOWN, never available — the bug this seam exists for", () => {
   const failed: AvailabilityProbe = { status: "failed" };
@@ -44,7 +44,7 @@ test("the other three states keep their existing meanings", () => {
 });
 
 test("availability is per PROVIDER, not per server", () => {
-  const probe: AvailabilityProbe = { status: "ok", availability: { elevenlabs: false, openai: true } };
+  const probe: AvailabilityProbe = { status: "ok", availability: { elevenlabs: false, openai: true, relay: false } };
   assert.equal(voiceStartGate(probe, "elevenlabs"), "unavailable");
   assert.equal(voiceStartGate(probe, "openai"), "available");
 });
@@ -251,7 +251,7 @@ test("the picker gates on exactly the same fact as Start", () => {
     { status: "failed" },
     { status: "ok", availability: configured },
     { status: "ok", availability: keyless },
-    { status: "ok", availability: { elevenlabs: false, openai: true } },
+    { status: "ok", availability: { elevenlabs: false, openai: true, relay: false } },
   ];
   for (const probe of probes) {
     for (const p of ["elevenlabs", "openai"] as const) {
@@ -265,7 +265,7 @@ test("the picker gates on exactly the same fact as Start", () => {
 });
 
 test("an unconfigured provider stays pickable-refused, a configured one pickable", () => {
-  const probe: AvailabilityProbe = { status: "ok", availability: { elevenlabs: false, openai: true } };
+  const probe: AvailabilityProbe = { status: "ok", availability: { elevenlabs: false, openai: true, relay: false } };
   assert.equal(canPickProvider(probe, "elevenlabs"), false);
   assert.equal(canPickProvider(probe, "openai"), true);
   assert.equal(canPickProvider({ status: "loading" }, "elevenlabs"), true, "the fast probe must not block the picker");

@@ -116,7 +116,7 @@ test("connectWithFailover still fails over on a typed mint failure", async () =>
   const calls: string[] = [];
   const result = await connectWithFailover({
     preferred: "elevenlabs",
-    availability: { openai: true, elevenlabs: true },
+    availability: { openai: true, elevenlabs: true, relay: false },
     isFree: () => false,
     instructions: "x",
     language: null,

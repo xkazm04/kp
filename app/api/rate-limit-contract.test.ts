@@ -758,6 +758,36 @@ const ROUTES: RouteSpec[] = [
     servedBefore: 'jsonRefusal("INTERVIEW_RECORDING_NOT_OFFERED", 403)',
   },
   {
+    // ADDED with the route (spark free-interview-link, WP1). The free relay provider's
+    // turn door: every accepted turn spawns whisper.cpp and asks the interviewer engine,
+    // so it is budgeted per TOKEN like its /director sibling (the link is the credential).
+    // 120/10min = a turn every 5 s sustained; a retry of the same clientTurnId is answered
+    // from the record and spends nothing twice.
+    rel: "./interview/turn/route.ts",
+    key: "`interview-turn:${token}`",
+    limit: 120,
+    optsSrc: "TURN_RATE_LIMIT",
+    optsDef: "const TURN_RATE_LIMIT = { limit: 120, windowMs: 10 * 60_000 };",
+    refusalCode: "TOO_MANY_REQUESTS",
+    // Transcription + the model call (and the claim/reply writes) are one call.
+    expensive: "computeRelayTurn(",
+    // The lifecycle / consent / empty refusals keep their semantics ahead of the budget.
+    servedBefore: 'jsonRefusal("INTERVIEW_CONSENT_REQUIRED", 403)',
+  },
+  {
+    // ADDED with the route (spark free-interview-link, WP1). The relay's Piper speech
+    // fallback: a public token door that spawns a local synthesis per miss. Per TOKEN;
+    // a cache replay is served uncharged before the limiter, like /api/tts.
+    rel: "./interview/speak/route.ts",
+    key: "`interview-speak:${token}`",
+    limit: 90,
+    optsSrc: "SPEAK_RATE_LIMIT",
+    optsDef: "const SPEAK_RATE_LIMIT = { limit: 90, windowMs: 10 * 60_000 };",
+    refusalCode: "TOO_MANY_REQUESTS",
+    expensive: "speakCached(",
+    servedBefore: 'jsonRefusal("INTERVIEW_NOT_LIVE", 409)',
+  },
+  {
     // ADDED with the route (spark ai-interview-parity, WP3). The candidate's own
     // "delete my interview recording" door, on the PUBLIC status token. Same posture as
     // its /data and /stop cousins and for the same reason: an anonymous, token-authed

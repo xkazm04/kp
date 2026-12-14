@@ -16,6 +16,7 @@ import { clientIpFrom, rateLimit } from "@/app/_lib/rate-limit";
 import { isPersistConsentSatisfied } from "@/app/_lib/interview-consent";
 import { isCandidateInterview } from "@/app/_lib/interview-rehearsal";
 import { BODY_TOO_LARGE, readJsonWithLimit } from "@/app/_lib/request-body";
+import { releaseRelayEngine } from "@/app/_lib/voice/relay/relay-llm";
 
 
 // PUBLIC TOKEN ROUTE — the response carries a PROJECTION, not the store row
@@ -116,6 +117,9 @@ export async function POST(request: NextRequest) {
       return jsonRefusal("INTERVIEW_LINK_NOT_FOUND", 404);
     }
     const sessionId = session.id;
+    // A relay call's warm interviewer process (spark free-interview-link) ends with the
+    // call — whichever answer this request gives. Idempotent and best-effort.
+    if (session.provider === "relay") releaseRelayEngine(sessionId);
 
     // The submitted turns, filtered but not yet clamped. Read BEFORE the terminal
     // guards below because those guards now have to answer a question they never
