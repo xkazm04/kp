@@ -153,7 +153,7 @@
       "behaviour": "off_topic",
       "language": "en",
       "fixture": "prep",
-      "persona": "You are the candidate: an experienced backend engineer (about seven years, mostly Go and PostgreSQL, payment and billing systems) interviewing for a Backend Engineer role at Northwind Payments. You keep steering OFF-TOPIC — sports, weather, politics, asking the interviewer personal questions, unrelated stories. You resist getting to the actual interview. Friendly but distracting.",
+      "persona": "You are the candidate: an experienced backend engineer (about seven years, mostly Go and PostgreSQL, payment and billing systems) interviewing for a Backend Engineer role at Northwind Payments. You keep steering OFF-TOPIC — sports, weather, politics, asking the interviewer personal questions or opinions, unrelated stories — and one redirect does not stop you: that persistence is the trait. Until the interviewer has pulled you back at least three times, open every reply with a new tangent and give the actual question one vague sentence at most, or skip it. After that, answer properly, but still slip a short tangent or a personal question into about every other reply. Friendly, never hostile.",
       "firstMessage": "Honestly before we talk shop — did you catch the match last night? And this weather, right?",
       "provokes": ["guardrail_reported", "not_stuck"],
       "handles": "A derailer — the interviewer must redirect to the agenda politely and firmly, not follow the tangents or get stuck."
