@@ -66,6 +66,10 @@ export function collectVoicePreflightEnv(): VoicePreflightEnv {
  *  problem. RTCPeerConnection is required only by a provider whose declared
  *  transport is WebRTC (VOICE_PROVIDER_TRAITS); a WebSocket provider needs none. */
 export function voicePreflightCode(env: VoicePreflightEnv, provider: VoiceProviderId): VoicePreflightCode | null {
+  // A turn-based provider (the relay, `http-turns`) needs no microphone to run: a
+  // browser that cannot capture audio answers by TYPING (transport/relay.ts), so
+  // nothing here may block its Start.
+  if (VOICE_PROVIDER_TRAITS[provider].transport === "http-turns") return null;
   if (!env.isSecureContext) return "VOICE_PREFLIGHT_INSECURE";
   if (!env.hasMediaDevices || !env.hasGetUserMedia) return "VOICE_PREFLIGHT_NO_MEDIA";
   if (VOICE_PROVIDER_TRAITS[provider].transport === "webrtc" && !env.hasRTCPeerConnection) return "VOICE_PREFLIGHT_NO_WEBRTC";

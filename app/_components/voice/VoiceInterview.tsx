@@ -51,6 +51,10 @@ import {
   type CallTransport,
 } from "./transport/call-transport";
 import { isVoiceTransportError } from "./transport/transport-error";
+// The free relay (spark free-interview-link): a TURN-BASED call with no live media
+// channel — one POST /api/interview/turn per turn — and the surface its turns need.
+import { createRelayCall, type RelayCall, type RelayView } from "./transport/relay";
+import { RelayTurnPanel } from "./relay/RelayTurnPanel";
 import { useMicTest } from "./useMicTest";
 import { useSpeakerTest } from "./useSpeakerTest";
 import { useTranscriptPersistence } from "./useTranscriptPersistence";
@@ -268,6 +272,11 @@ function VoiceInterviewInner({
   // handed to the recording hook so it captures the stream the call is using rather
   // than opening a second one.
   const [micStream, setMicStream] = useState<MediaStream | null>(null);
+  // The relay call's turn loop (only while the relay serves) and the snapshot its
+  // panel renders. The controller is also transportRef's CallTransport; this ref
+  // holds the turn verbs the generic contract does not have.
+  const relayCallRef = useRef<RelayCall | null>(null);
+  const [relayView, setRelayView] = useState<RelayView | null>(null);
   // ── the dropped-call recovery (challenge-r08 voice-interview-components/B) ──
   // What the LAST finalize decided, recorded by finalize itself — the one path the
   // OpenAI drop, the ElevenLabs onDisconnect, the End button and the director all
@@ -599,6 +608,9 @@ function VoiceInterviewInner({
       // about to be finalized.
       director.stop();
       teardownOpenAi();
+      // A relay call finalizes immediately (its turns are already in the ledger), so
+      // nothing else closes its mic, caption and speech: close them here.
+      relayCallRef.current?.end();
       setPhase("ended");
       setEndedAs(status);
       setThinking(false);
@@ -1000,6 +1012,9 @@ function VoiceInterviewInner({
     sessionTokenRef.current = null;
     // No transport until /connect says which engine serves this attempt.
     transportRef.current = null;
+    relayCallRef.current?.end();
+    relayCallRef.current = null;
+    setRelayView(null);
     setPhase("connecting");
     // Never hang on "Connecting…": if we aren't live within 30s, surface an error.
     clearConnectTimer();
@@ -1072,7 +1087,12 @@ function VoiceInterviewInner({
       const sessionToken = sessionTokenRef.current;
       if (typeof data.sessionId === "string" && sessionToken) {
         setLiveSession({ sessionId: data.sessionId, token: sessionToken, attempt });
-        director.begin({ token: sessionToken, sessionId: data.sessionId, attempt, agenda, resume });
+        // The relay's director runs SERVER-side on every turn, and every turn is
+        // already written to the ledger by /api/interview/turn: a browser-side
+        // director channel would record each turn twice (and heartbeats are not v1).
+        if (c?.provider !== "relay") {
+          director.begin({ token: sessionToken, sessionId: data.sessionId, attempt, agenda, resume });
+        }
       }
 
       // THE one provider-keyed line in this shell: opening a session takes
@@ -1121,6 +1141,39 @@ function VoiceInterviewInner({
             },
           },
         });
+      } else if (c.provider === "relay") {
+        const relay = createRelayCall({
+          token: sessionToken ?? "",
+          sessionId: String(data.sessionId),
+          attempt,
+          language:
+            Array.isArray(c.languages) && typeof c.languages[0] === "string"
+              ? c.languages[0]
+              : language === "auto"
+                ? locale
+                : language,
+          ttsFallback: Array.isArray(c.ttsFallback) ? c.ttsFallback : [],
+          onView: (view) => {
+            setRelayView(view);
+            setThinking(view.state === "opening" || view.state === "thinking" || view.state === "retrying");
+            setSpeaking(view.state === "speaking");
+          },
+          onTurn: pushTurn,
+          // The opening line arrived: the call is live (the connect timer stops here).
+          onOpened: () => {
+            clearConnectTimer();
+            reachedLiveRef.current = true;
+            setPhase("live");
+          },
+          // The interviewer's closing line has been spoken: the same end path as
+          // the director's end_interview on the realtime providers.
+          onEndCall: () => endFnRef.current("director_end"),
+          onStopped: (code) => console.warn(`[voice] relay turn loop stopped: ${code}`),
+          onMicStream: setMicStream,
+        });
+        relayCallRef.current = relay;
+        transportRef.current = relay;
+        relay.start();
       } else {
         transportRef.current = elevenLabsCallTransport(elSession);
         startElevenLabsSession({
@@ -1285,6 +1338,9 @@ function VoiceInterviewInner({
   const providerAvailable = canStart(startGate);
 
   const liveOrEnding = phase === "live" || phase === "ending";
+  // The relay's turn surface, from its opening line to its last.
+  const relayPanelShown = relayView !== null && (phase === "connecting" || liveOrEnding);
+  const relayErrorText = relayView?.errorCode ? errMsg({ code: relayView.errorCode }, t("errVoiceSession")) : null;
   // ONE derivation for the orb, the pill and the live region (presence-state.ts):
   // three surfaces re-deriving "is the interviewer talking" could disagree inside
   // the same frame, and did.
@@ -1550,6 +1606,18 @@ function VoiceInterviewInner({
               </span>
             ) : null}
           </div>
+
+          {relayPanelShown && relayView ? (
+            <RelayTurnPanel
+              view={relayView}
+              levels={levelsRef}
+              errorText={relayErrorText}
+              onDone={() => relayCallRef.current?.finishTurn()}
+              onSubmitTyped={(text) => relayCallRef.current?.submitTyped(text) ?? false}
+              onInputMode={(mode) => relayCallRef.current?.setInputMode(mode)}
+              onRetry={() => relayCallRef.current?.retry()}
+            />
+          ) : null}
         </>
       )}
 

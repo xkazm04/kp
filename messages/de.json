@@ -2549,6 +2549,39 @@
         "cancelled": "Wiederverbindung abgebrochen. Klicken Sie auf Erneut starten, sobald Sie bereit sind, dort weiterzumachen, wo Sie aufgehört haben.",
         "manual": "Klicken Sie auf Erneut starten, um das Gespräch noch einmal zu versuchen.",
         "saveRefused": "Dieser Versuch konnte nicht gespeichert werden, weil der Interview-Link ihn nicht mehr annimmt."
+      },
+      "relay": {
+        "panelLabel": "Gesprächsverlauf",
+        "state": {
+          "opening": "Das Interview beginnt gleich…",
+          "listening": "Sie sind dran. Antworten Sie laut, dann machen Sie eine Pause oder klicken Sie auf „Fertig“.",
+          "typing": "Sie sind dran. Tippen Sie Ihre Antwort.",
+          "thinking": "Die nächste Frage wird vorbereitet…",
+          "speaking": "Interviewer/in spricht.",
+          "retrying": "Kurze Verbindungsstörung. Ihre Antwort wird erneut gesendet…",
+          "ended": "Das Interview ist beendet.",
+          "error": "Das Interview ist unterbrochen."
+        },
+        "interviewerLabel": "Interviewer/in",
+        "captionLabel": "Was wir hören",
+        "captionWaiting": "Beginnen Sie zu sprechen, wenn Sie bereit sind.",
+        "captionUnavailable": "Ihr Browser kann keine Live-Untertitel anzeigen. Ihre Antwort wird trotzdem gehört und transkribiert.",
+        "levelLabel": "Mikrofonpegel",
+        "sentLabel": "Ihre Antwort",
+        "done": "Fertig",
+        "typeInstead": "Stattdessen tippen",
+        "speakInstead": "Per Sprache antworten",
+        "typedLabel": "Ihre Antwort",
+        "typedPlaceholder": "Ihre Antwort eingeben…",
+        "sendHint": "Enter sendet, Umschalt+Enter beginnt eine neue Zeile.",
+        "send": "Senden",
+        "retry": "Erneut versuchen",
+        "notice": {
+          "notCaught": "Das haben wir nicht verstanden. Bitte antworten Sie noch einmal.",
+          "micUnavailable": "Wir können Ihr Mikrofon nicht nutzen. Sie können Ihre Antworten stattdessen tippen.",
+          "voiceUnsupported": "Dieser Browser kann keine gesprochene Antwort aufnehmen. Sie können Ihre Antworten stattdessen tippen.",
+          "voiceNotTranscribed": "Gesprochene Antworten kommen auf diesem Server nicht an. Bitte tippen Sie sie stattdessen."
+        }
       }
     },
     "brief": {

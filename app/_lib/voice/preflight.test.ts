@@ -57,6 +57,12 @@ test("missing WebRTC only blocks the OpenAI path — ElevenLabs runs over WebSoc
   assert.equal(voicePreflightCode(noRtc, "elevenlabs"), null);
 });
 
+test("the turn-based relay is never blocked: a browser without a mic answers by typing", () => {
+  const bare: VoicePreflightEnv = { isSecureContext: false, hasMediaDevices: false, hasGetUserMedia: false, hasRTCPeerConnection: false };
+  assert.equal(voicePreflightCode(bare, "relay"), null);
+  assert.equal(voicePreflightCode({ ...capable, hasGetUserMedia: false }, "relay"), null);
+});
+
 test("every preflight code has copy in all four catalogs", () => {
   const codes = Object.keys(VOICE_PREFLIGHT_ERRORS) as VoicePreflightCode[];
   assert.equal(codes.length, 3, "three failures, three codes");

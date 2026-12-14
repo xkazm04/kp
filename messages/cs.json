@@ -2549,6 +2549,39 @@
         "cancelled": "Opětovné připojení bylo zrušeno. Až budete připraveni, stiskněte Začít znovu a pokračujte tam, kde jste skončili.",
         "manual": "Hovor můžete zkusit znovu tlačítkem Začít znovu.",
         "saveRefused": "Tento pokus se nepodařilo uložit, protože odkaz na pohovor jej už nepřijímá."
+      },
+      "relay": {
+        "panelLabel": "Průběh pohovoru",
+        "state": {
+          "opening": "Tazatel se připravuje…",
+          "listening": "Jste na řadě. Odpovězte nahlas, pak se odmlčte nebo stiskněte Hotovo.",
+          "typing": "Jste na řadě. Napište svou odpověď.",
+          "thinking": "Tazatel připravuje odpověď…",
+          "speaking": "Tazatel mluví.",
+          "retrying": "Spojení zakolísalo. Vaši odpověď posíláme znovu…",
+          "ended": "Pohovor skončil.",
+          "error": "Pohovor je pozastavený."
+        },
+        "interviewerLabel": "Tazatel",
+        "captionLabel": "Co slyšíme",
+        "captionWaiting": "Až budete připraveni, začněte mluvit.",
+        "captionUnavailable": "Váš prohlížeč neumí zobrazit živé titulky. Vaši odpověď přesto slyšíme a přepíšeme.",
+        "levelLabel": "Hlasitost mikrofonu",
+        "sentLabel": "Vaše odpověď",
+        "done": "Hotovo",
+        "typeInstead": "Raději psát",
+        "speakInstead": "Odpovídat hlasem",
+        "typedLabel": "Vaše odpověď",
+        "typedPlaceholder": "Napište svou odpověď…",
+        "sendHint": "Enter odešle, Shift+Enter začne nový řádek.",
+        "send": "Odeslat",
+        "retry": "Zkusit znovu",
+        "notice": {
+          "notCaught": "Tomu jsme nerozuměli. Odpovězte prosím znovu.",
+          "micUnavailable": "Váš mikrofon nemůžeme použít, odpovědi tedy můžete psát.",
+          "voiceUnsupported": "Tento prohlížeč neumí nahrát mluvenou odpověď, odpovědi tedy můžete psát.",
+          "voiceNotTranscribed": "Mluvené odpovědi se na tomto serveru nedaří přepsat, napište je prosím."
+        }
       }
     },
     "brief": {

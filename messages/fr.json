@@ -2549,6 +2549,39 @@
         "cancelled": "Reconnexion annulée. Appuyez sur Recommencer lorsque vous êtes prêt à reprendre là où vous en étiez.",
         "manual": "Appuyez sur Recommencer pour réessayer l’appel.",
         "saveRefused": "Cette tentative n’a pas pu être enregistrée, car le lien de l’entretien ne l’accepte plus."
+      },
+      "relay": {
+        "panelLabel": "Déroulé de l’entretien",
+        "state": {
+          "opening": "L’interlocuteur se prépare…",
+          "listening": "À vous. Répondez à voix haute, puis marquez une pause ou appuyez sur « Terminé ».",
+          "typing": "À vous. Saisissez votre réponse.",
+          "thinking": "L’interlocuteur prépare sa réponse…",
+          "speaking": "L’interlocuteur parle.",
+          "retrying": "Petit souci de connexion. Nous renvoyons votre réponse…",
+          "ended": "L’entretien est terminé.",
+          "error": "L’entretien est en pause."
+        },
+        "interviewerLabel": "Interlocuteur",
+        "captionLabel": "Ce que nous entendons",
+        "captionWaiting": "Commencez à parler quand vous le souhaitez.",
+        "captionUnavailable": "Votre navigateur ne peut pas afficher de sous-titres en direct. Votre réponse est tout de même entendue et transcrite.",
+        "levelLabel": "Niveau du micro",
+        "sentLabel": "Votre réponse",
+        "done": "Terminé",
+        "typeInstead": "Écrire plutôt",
+        "speakInstead": "Répondre à l’oral",
+        "typedLabel": "Votre réponse",
+        "typedPlaceholder": "Saisissez votre réponse…",
+        "sendHint": "Entrée envoie, Maj+Entrée ajoute une ligne.",
+        "send": "Envoyer",
+        "retry": "Réessayer",
+        "notice": {
+          "notCaught": "Nous n’avons pas compris. Merci de répondre à nouveau.",
+          "micUnavailable": "Nous ne pouvons pas utiliser votre micro : vous pouvez écrire vos réponses.",
+          "voiceUnsupported": "Ce navigateur ne peut pas enregistrer de réponse orale : vous pouvez écrire vos réponses.",
+          "voiceNotTranscribed": "Vos réponses orales ne passent pas sur ce serveur : merci de les écrire."
+        }
       }
     },
     "brief": {

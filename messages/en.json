@@ -2549,6 +2549,39 @@
         "cancelled": "Reconnect canceled. Press Start again when you are ready to carry on from where you left off.",
         "manual": "Press Start again to try the call again.",
         "saveRefused": "This attempt could not be saved because the interview link no longer accepts it."
+      },
+      "relay": {
+        "panelLabel": "Interview turns",
+        "state": {
+          "opening": "The interviewer is getting ready…",
+          "listening": "Your turn. Answer out loud, then pause or press Done.",
+          "typing": "Your turn. Type your answer.",
+          "thinking": "The interviewer is preparing a reply…",
+          "speaking": "The interviewer is speaking.",
+          "retrying": "Connection hiccup. Sending your answer again…",
+          "ended": "The interview has ended.",
+          "error": "The interview is paused."
+        },
+        "interviewerLabel": "Interviewer",
+        "captionLabel": "What we hear",
+        "captionWaiting": "Start speaking when you are ready.",
+        "captionUnavailable": "Your browser can't show a live caption. Your answer is still heard and transcribed.",
+        "levelLabel": "Microphone level",
+        "sentLabel": "Your answer",
+        "done": "Done",
+        "typeInstead": "Type instead",
+        "speakInstead": "Answer by voice",
+        "typedLabel": "Your answer",
+        "typedPlaceholder": "Type your answer…",
+        "sendHint": "Enter sends. Shift+Enter starts a new line.",
+        "send": "Send",
+        "retry": "Try again",
+        "notice": {
+          "notCaught": "We didn't catch that. Please answer again.",
+          "micUnavailable": "We can't use your microphone, so you can type your answers instead.",
+          "voiceUnsupported": "This browser can't record a spoken answer, so you can type your answers instead.",
+          "voiceNotTranscribed": "Your spoken answers aren't coming through on this server, so please type them instead."
+        }
       }
     },
     "brief": {
