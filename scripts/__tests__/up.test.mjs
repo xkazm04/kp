@@ -15,7 +15,9 @@ const { nodeMajor, parseArgs, parseRequirements, compareInstalled, extractLocalU
   "../up.mjs"
 );
 
-const { parseTunnelUrl, publicPasswordPlan, passwordProblem, passwordFromEnvFile, operatorPasswordFromEnv, NEXT_DEV_ENV_FILES } = await import("../tunnel.mjs");
+const { parseTunnelUrl, publicPasswordPlan, passwordProblem, passwordFromEnvFile, operatorPasswordFromEnv, NEXT_DEV_ENV_FILES, tunnelPlan, namedTunnelReady } = await import(
+  "../tunnel.mjs"
+);
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -35,7 +37,7 @@ test("the launcher's Node major is the one package.json engines admits", () => {
 });
 
 test("parseArgs knows its four flags and reports anything else", () => {
-  assert.deepEqual(parseArgs([]), { demo: false, check: false, open: true, help: false, public: false, unknown: [] });
+  assert.deepEqual(parseArgs([]), { demo: false, check: false, open: true, help: false, public: false, tunnelName: null, publicHostname: null, unknown: [] });
   const all = parseArgs(["--demo", "--check", "--no-open", "-h"]);
   assert.equal(all.demo && all.check && !all.open && all.help, true);
   assert.deepEqual(parseArgs(["--dmeo"]).unknown, ["--dmeo"]);
@@ -111,6 +113,59 @@ test("--public is a flag and plain `up` stays unchanged", () => {
   const pub = serverEnv({}, { demo: false, python: "python", publicUrl: "https://a-b.trycloudflare.com" });
   assert.equal(pub.APP_BASE_URL, "https://a-b.trycloudflare.com");
   assert.equal(pub.NEXT_PUBLIC_APP_BASE_URL, "https://a-b.trycloudflare.com");
+});
+
+test("--public hands the tunnel hostname to the app as KP_PUBLIC_HOST; plain `up` sets none", () => {
+  assert.equal(serverEnv({}, { demo: false, python: "python" }).KP_PUBLIC_HOST, undefined);
+  const pub = serverEnv({}, { demo: false, python: "python", publicUrl: "https://a-b.trycloudflare.com" });
+  assert.equal(pub.KP_PUBLIC_HOST, "a-b.trycloudflare.com");
+  // A list the shell already gives is extended, never replaced, and never doubled.
+  const listed = serverEnv({ KP_PUBLIC_HOST: "jobs.example.com" }, { demo: false, python: "python", publicUrl: "https://a-b.trycloudflare.com" });
+  assert.equal(listed.KP_PUBLIC_HOST, "jobs.example.com,a-b.trycloudflare.com");
+  const same = serverEnv({ KP_PUBLIC_HOST: "A-B.trycloudflare.com" }, { demo: false, python: "python", publicUrl: "https://a-b.trycloudflare.com" });
+  assert.equal(same.KP_PUBLIC_HOST, "A-B.trycloudflare.com");
+});
+
+test("the tunnel's hostname is computed from the address BEFORE the server starts", () => {
+  // The ordering this feature relies on: startQuickTunnel/startNamedTunnel resolve first,
+  // then serverEnv builds the environment the dev server is spawned with.
+  const src = readFileSync(path.join(REPO_ROOT, "scripts", "up.mjs"), "utf8");
+  const opened = src.indexOf("await startQuickTunnel(appPort)");
+  const env = src.indexOf("serverEnv(process.env, { demo: opts.demo, python, publicUrl: tunnel && tunnel.url })");
+  const spawned = src.indexOf('path.join(ROOT, "scripts", "dev-guard.mjs")');
+  assert.ok(opened > 0 && env > opened && spawned > env, "tunnel -> env -> spawn");
+});
+
+test("--tunnel-name and --public-hostname take a value, in either spelling", () => {
+  const a = parseArgs(["--public", "--tunnel-name", "kp-interviews", "--public-hostname=interviews.example.com"]);
+  assert.equal(a.tunnelName, "kp-interviews");
+  assert.equal(a.publicHostname, "interviews.example.com");
+  assert.deepEqual(a.unknown, []);
+  assert.deepEqual(parseArgs(["--tunnel-name"]).unknown, ["--tunnel-name (needs a value)"]);
+  assert.deepEqual(parseArgs(["--tunnel-name", "--public"]).unknown, ["--tunnel-name (needs a value)"]);
+});
+
+test("tunnelPlan: quick by default, named only with both values, refuses anything shell-shaped", () => {
+  assert.deepEqual(tunnelPlan({ public: false }), { kind: "none" });
+  assert.deepEqual(tunnelPlan({ public: true }), { kind: "quick" });
+  assert.deepEqual(tunnelPlan({ public: true, tunnelName: "kp", publicHostname: "https://Interviews.Example.com/" }), {
+    kind: "named",
+    name: "kp",
+    hostname: "interviews.example.com",
+    url: "https://interviews.example.com",
+  });
+  assert.equal(tunnelPlan({ public: false, tunnelName: "kp", publicHostname: "a.example.com" }).kind, "error");
+  assert.equal(tunnelPlan({ public: true, tunnelName: "kp" }).kind, "error");
+  assert.equal(tunnelPlan({ public: true, publicHostname: "a.example.com" }).kind, "error");
+  for (const name of ["kp & calc", "kp;rm", "\"kp\"", "-kp"]) assert.equal(tunnelPlan({ public: true, tunnelName: name, publicHostname: "a.example.com" }).kind, "error", name);
+  for (const host of ["localhost", "a.example.com/x", "a b.example.com", "a.example.com&calc"]) {
+    assert.equal(tunnelPlan({ public: true, tunnelName: "kp", publicHostname: host }).kind, "error", host);
+  }
+});
+
+test("namedTunnelReady waits for cloudflared's first edge connection", () => {
+  assert.equal(namedTunnelReady("INF Starting tunnel tunnelID=1234"), false);
+  assert.equal(namedTunnelReady("2026-12-14T10:00:03Z INF Registered tunnel connection connIndex=0 connection=abc location=fra08"), true);
 });
 
 test("--public refuses open mode without a terminal, asks with one, passes with a password", () => {

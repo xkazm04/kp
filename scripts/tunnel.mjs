@@ -1,7 +1,10 @@
 // tunnel — the pure + process halves of `npm run up -- --public` (cx T9).
 //
 // `--public` puts the candidate doors on the internet through a Cloudflare quick tunnel
-// (no account, no config) while the studio stays behind the operator password. This
+// (no account, no config) — or a named tunnel with a stable hostname — and the launcher
+// hands that hostname to the app as KP_PUBLIC_HOST, so the tunnel serves ONLY the
+// candidate surface (app/_lib/auth/public-host.ts) and the studio stays on localhost,
+// still behind the operator password. This
 // file holds what that needs apart from the launcher itself so the parts that can be
 // wrong are testable without a network: the trycloudflare URL parser, the password
 // rules, the open-mode decision, and the cloudflared child.
@@ -180,6 +183,76 @@ export function startQuickTunnel(port, { timeoutMs = 45_000 } = {}) {
     child.stderr.on("data", onData);
     child.on("error", (err) => finish(reject, err));
     child.on("exit", (code) => finish(reject, new Error(`cloudflared exited early (code ${code})`)));
+  });
+}
+
+// --- named tunnel (stable hostname) -------------------------------------------------
+//
+// A quick tunnel's address changes on every start, so every link sent before a restart
+// dies. A NAMED tunnel (a free Cloudflare account + a domain on Cloudflare) keeps one
+// hostname. The one-time setup is the owner's (cloudflared tunnel login / create / route
+// dns — docs/architecture/self-hosting.md); this launcher only RUNS the tunnel:
+//   npm run up -- --public --tunnel-name <name> --public-hostname <host>
+
+// Both values reach a command line (shell:true on Windows), so they are held to the shapes
+// cloudflared accepts and nothing else — no spaces, quotes or shell metacharacters.
+const TUNNEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
+const HOSTNAME = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+/** Which tunnel `--public` opens. Pure: parsed flags in, plan out.
+ *    { kind: "none" }                          not --public
+ *    { kind: "quick" }                         --public alone
+ *    { kind: "named", name, hostname, url }    --public --tunnel-name N --public-hostname H
+ *    { kind: "error", message }                a half-given or malformed pair */
+export function tunnelPlan({ public: isPublic, tunnelName, publicHostname }) {
+  const name = tunnelName == null ? "" : String(tunnelName).trim();
+  const host = publicHostname == null ? "" : String(publicHostname).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  if (!isPublic) {
+    return name || host ? { kind: "error", message: "--tunnel-name and --public-hostname only mean something with --public." } : { kind: "none" };
+  }
+  if (!name && !host) return { kind: "quick" };
+  if (!name || !host) return { kind: "error", message: "A named tunnel needs both --tunnel-name <name> and --public-hostname <host>." };
+  if (!TUNNEL_NAME.test(name)) return { kind: "error", message: `--tunnel-name "${name}" is not a tunnel name (letters, digits, dot, dash, underscore).` };
+  if (!HOSTNAME.test(host)) return { kind: "error", message: `--public-hostname "${host}" is not a hostname (for example interviews.example.com).` };
+  return { kind: "named", name, hostname: host, url: `https://${host}` };
+}
+
+/** True once cloudflared reports an edge connection for a named tunnel. */
+export function namedTunnelReady(text) {
+  return /Registered tunnel connection/i.test(String(text || ""));
+}
+
+/** Run an EXISTING named tunnel to http://localhost:<port>. Resolves { url, child } once
+ *  cloudflared registers its first edge connection; rejects on spawn failure, early exit
+ *  (an unknown tunnel name or missing credentials exit at once), or `timeoutMs`. The DNS
+ *  route for `hostname` is the owner's one-time setup — cloudflared does not report it, so
+ *  a wrong route shows up as a Cloudflare error page, not here. */
+export function startNamedTunnel(port, { name, hostname }, { timeoutMs = 45_000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn("cloudflared", ["tunnel", "--no-autoupdate", "run", "--url", `http://localhost:${port}`, name], {
+      stdio: ["ignore", "pipe", "pipe"],
+      shell: process.platform === "win32",
+    });
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(reject, new Error(`cloudflared did not connect tunnel "${name}" within ${timeoutMs / 1000}s`));
+    }, timeoutMs);
+    const onData = (chunk) => {
+      if (namedTunnelReady(chunk.toString("utf8"))) finish(resolve, { url: `https://${hostname}`, child });
+    };
+    child.stdout.on("data", onData);
+    child.stderr.on("data", onData);
+    child.on("error", (err) => finish(reject, err));
+    child.on("exit", (code) =>
+      finish(reject, new Error(`cloudflared exited early (code ${code}) - does the tunnel "${name}" exist on this machine? (cloudflared tunnel list)`)),
+    );
   });
 }
 

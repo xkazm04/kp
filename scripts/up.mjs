@@ -52,8 +52,11 @@
 //         npm run up -- --demo       the seeded demo instead
 //         npm run up -- --check      check the prerequisites, install nothing, start nothing
 //         npm run up -- --no-open    do not open a browser
-//         npm run up -- --public     candidate pages on the internet (Cloudflare quick tunnel),
-//                                    studio behind a password; see docs/architecture/self-hosting.md
+//         npm run up -- --public     candidate pages on the internet (Cloudflare quick tunnel);
+//                                    the tunnel serves ONLY those (KP_PUBLIC_HOST), the studio
+//                                    stays on localhost behind a password; see docs/architecture/self-hosting.md
+//         npm run up -- --public --tunnel-name <name> --public-hostname <host>
+//                                    the same through an existing NAMED tunnel (stable address)
 // Fixtures: scripts/__tests__/up.test.mjs (run by `npm run test:docs`).
 import { existsSync, readFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
@@ -68,7 +71,9 @@ import {
   killTunnel,
   operatorPasswordFromEnv,
   publicPasswordPlan,
+  startNamedTunnel,
   startQuickTunnel,
+  tunnelPlan,
 } from "./tunnel.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -84,9 +89,22 @@ export function nodeMajor(version) {
 
 /** The flags this launcher understands. Unknown flags are reported, not ignored. */
 export function parseArgs(argv) {
-  const opts = { demo: false, check: false, open: true, help: false, public: false, unknown: [] };
-  for (const arg of argv) {
-    if (arg === "--demo") opts.demo = true;
+  const opts = { demo: false, check: false, open: true, help: false, public: false, tunnelName: null, publicHostname: null, unknown: [] };
+  // The two valued flags take `--flag value` or `--flag=value`. A missing value is reported
+  // as an unknown option rather than swallowing the next flag.
+  const VALUED = { "--tunnel-name": "tunnelName", "--public-hostname": "publicHostname" };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const eq = arg.indexOf("=");
+    const flag = eq > 0 ? arg.slice(0, eq) : arg;
+    if (VALUED[flag]) {
+      const value = eq > 0 ? arg.slice(eq + 1) : argv[i + 1];
+      if (value === undefined || value === "" || (eq < 0 && value.startsWith("--"))) opts.unknown.push(`${flag} (needs a value)`);
+      else {
+        opts[VALUED[flag]] = value;
+        if (eq < 0) i++;
+      }
+    } else if (arg === "--demo") opts.demo = true;
     else if (arg === "--check") opts.check = true;
     else if (arg === "--no-open") opts.open = false;
     else if (arg === "--public") opts.public = true;
@@ -181,6 +199,12 @@ export function serverEnv(env, { demo, python, publicUrl }) {
     // after this process starts, so it is effective here (it is NOT for a prebuilt app).
     out.APP_BASE_URL = publicUrl;
     out.NEXT_PUBLIC_APP_BASE_URL = publicUrl;
+    // The tunnel's hostname serves ONLY the candidate surface (app/_lib/auth/public-host.ts,
+    // read per request by proxy.ts); the studio stays on localhost. Added to any hosts the
+    // shell already lists, never replacing them.
+    const host = new URL(publicUrl).hostname.toLowerCase();
+    const listed = String(env.KP_PUBLIC_HOST || "").split(",").map((h) => h.trim()).filter(Boolean);
+    out.KP_PUBLIC_HOST = (listed.map((h) => h.toLowerCase()).includes(host) ? listed : [...listed, host]).join(",");
   }
   if (!demo) {
     out.KP_EMPTY = "1";
@@ -203,6 +227,8 @@ const HELP = [
   "npm run up -- --check      only check that Node.js and Python are ready",
   "npm run up -- --no-open    do not open the browser",
   "npm run up -- --public     put the candidate pages on the internet (needs cloudflared and a studio password)",
+  "npm run up -- --public --tunnel-name <name> --public-hostname <host>",
+  "                           the same through your own named Cloudflare tunnel, at an address that does not change",
 ];
 
 /** Run npm with the npm that launched us when there is one (no .cmd shim issues). */
@@ -277,6 +303,8 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   if (opts.unknown.length) fail([`Unknown option: ${opts.unknown.join(" ")}`, ...HELP]);
+  const plan = tunnelPlan(opts);
+  if (plan.kind === "error") fail([plan.message, ...HELP]);
 
   // --public refuses open mode before anything is installed or started.
   let publicPassword = null; // typed this run; handed to the app's environment only, never written to disk
@@ -380,13 +408,19 @@ export async function main(argv = process.argv.slice(2)) {
   let appPort = null;
   if (opts.public) {
     appPort = await freePort(Number(process.env.PORT) || 3000);
-    say("Opening the public tunnel (Cloudflare quick tunnel)...");
+    // The tunnel opens BEFORE the server starts, so its address is known when the server's
+    // environment is built: APP_BASE_URL and KP_PUBLIC_HOST both come from it.
+    say(plan.kind === "named" ? `Connecting the named tunnel "${plan.name}" (${plan.hostname})...` : "Opening the public tunnel (Cloudflare quick tunnel)...");
     try {
-      tunnel = await startQuickTunnel(appPort);
+      tunnel = plan.kind === "named" ? await startNamedTunnel(appPort, plan) : await startQuickTunnel(appPort);
     } catch (err) {
       fail([`Could not open the tunnel: ${err && err.message ? err.message : err}`]);
     }
-    say(`Candidate links will use ${tunnel.url} (this address changes every time you start).`);
+    say(
+      plan.kind === "named"
+        ? `Candidate links will use ${tunnel.url}.`
+        : `Candidate links will use ${tunnel.url} (this address changes every time you start).`,
+    );
   }
   const env = serverEnv(process.env, { demo: opts.demo, python, publicUrl: tunnel && tunnel.url });
   if (publicPassword) env.KP_OPERATOR_PASSWORD = publicPassword;
@@ -440,7 +474,7 @@ export async function main(argv = process.argv.slice(2)) {
     say('First visit: click "Sign in" at the top of the page to enter your workspace.');
     if (tunnel) {
       say(`PUBLIC: candidate pages (schedule, interview, apply, status) are reachable by anyone with a link at ${tunnel.url}.`);
-      say("The studio itself needs the password. Candidate links in mail and copied invites use the public address.");
+      say(`The studio is NOT served at that address (it answers "not found" there); use it at ${url}, with the password. Candidate links in mail and copied invites use the public address.`);
     }
     say("Press Ctrl+C to stop.");
   }

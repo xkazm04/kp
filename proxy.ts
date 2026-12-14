@@ -4,6 +4,7 @@ import { coerceLocale, LOCALE_COOKIE } from "./i18n/locales";
 import { SESSION_COOKIE, verifySessionEdge, type EdgeSession } from "./app/_lib/auth/edge-verify";
 import { isPublicPath } from "./app/_lib/auth/public-routes";
 import { crossSiteWriteRefused } from "./app/_lib/auth/same-origin";
+import { publicHostRefuses } from "./app/_lib/auth/public-host";
 import { isJobseekerPath, jobseekerEnabled, UNKNOWN_ROUTE_PATH } from "./app/_lib/jobseeker/enabled";
 import { isVoiceInterviewPath, voiceInterviewEnabled } from "./app/_lib/voice/enabled";
 import { LANDING_HOME_PATH, ROOT_ENTERED_COOKIE, rootServesLanding } from "./app/_lib/auth/root-surface";
@@ -150,7 +151,17 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
   // 00b) The AI voice interview (app/_lib/voice/enabled.ts) is gated the same way: OFF
   //      unless KP_VOICE_INTERVIEW=1, its session-starting doors answer as an unknown route.
   const voiceHidden = isVoiceInterviewPath(req.nextUrl.pathname, req.method) && !voiceInterviewEnabled();
-  const seekerHidden = (isJobseekerPath(req.nextUrl.pathname) && !jobseekerEnabled()) || voiceHidden;
+  // 000) Public-only host (KP_PUBLIC_HOST, app/_lib/auth/public-host.ts): on the tunnel
+  //      hostname `npm run up -- --public` opens, only the candidate surface exists. The
+  //      rest answers as an unknown route — ahead of the auth gate, so the studio is never
+  //      advertised by a 401 or a /login redirect. Unset ⇒ false for every request.
+  const hostHidden = publicHostRefuses({
+    pathname: req.nextUrl.pathname,
+    host: req.headers.get("host"),
+    forwardedHost: req.headers.get("x-forwarded-host"),
+    urlHost: req.nextUrl.host,
+  });
+  const seekerHidden = (isJobseekerPath(req.nextUrl.pathname) && !jobseekerEnabled()) || voiceHidden || hostHidden;
   if (isJobseekerPath(req.nextUrl.pathname) && req.nextUrl.pathname.includes(".")) {
     return seekerHidden ? NextResponse.rewrite(new URL(UNKNOWN_ROUTE_PATH, req.url)) : NextResponse.next();
   }
@@ -183,6 +194,10 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
     }
     return withCsp(NextResponse.next({ request: { headers } }));
   };
+  // A path hidden by the public-only host (000 above) leaves HERE, before the landing
+  // redirect, the same-origin rule and the auth gate can answer anything else.
+  // `forward()` takes its seekerHidden branch, so `landingHome` below is never read.
+  if (hostHidden) return forward();
 
   // 0a) The two faces of '/' (app/_lib/auth/root-surface.ts): an anonymous '/' is
   //     REWRITTEN to the landing's own route, so the landing and the workspace are two
