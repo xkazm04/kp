@@ -1,5 +1,6 @@
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { DemoCta, StartCta } from "../chrome/Ctas";
 import { aboutStepId } from "../../spark/about-art/shared";
@@ -79,7 +80,7 @@ export default function AboutPage({ signupOpen }: AboutPageProps) {
 
   const noscript = (
     <noscript>
-      <p className="noscript">{t.rich("noscript", { link: (chunks) => <a href={HOME_HREF}>{chunks}</a> })}</p>
+      <p className="noscript">{t.rich("noscript", { link: (chunks) => <Link href={HOME_HREF}>{chunks}</Link> })}</p>
     </noscript>
   );
 
