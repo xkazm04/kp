@@ -15,7 +15,12 @@ test("appendDialogTurns: ok on the version it read, moved on a stale one, missin
   assert.equal(dialog.status, "open");
   assert.equal(dialog.transcript.length, 1);
 
-  const first = appendDialogTurns(dialog.id, dialog.updatedAt, [{ role: "candidate", text: "Here it is." }], null, false);
+  // The version is a millisecond ISO string, so a write in the same millisecond as the
+  // create would not move it. Wait for the clock to tick; on a fast runner the two
+  // calls otherwise land together and the "moves the version" assertion flakes.
+  for (const t = Date.now(); Date.now() === t; ) { /* spin one millisecond */ }
+
+  const first =appendDialogTurns(dialog.id, dialog.updatedAt, [{ role: "candidate", text: "Here it is." }], null, false);
   assert.equal(first, "ok");
   const afterFirst = getDialog(dialog.id)!;
   assert.equal(afterFirst.transcript.length, 2);
