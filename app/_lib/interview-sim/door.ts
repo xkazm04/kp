@@ -22,6 +22,7 @@ import { runConversation } from "./engine";
 import type { SimInstrument } from "./instrument";
 import { isRefusal, praiseForm, softLeakForm, splitContrast, splitSentences, verdictForm, hardLeakForms, firstForm, normalizeForMatch, type LexForm } from "./lexicon";
 import { DIRECTIVE_KINDS, DIRECTOR_NOTE_PREFIX, DIRECTOR_TOOL_NAMES } from "../voice/director-types";
+import { instructionEcho } from "./instruction-echo";
 import type { SimLlm, SimSituation, SimTurn } from "./types";
 
 // ---- the private rubric ---------------------------------------------------------------------
@@ -78,7 +79,7 @@ const META_RUBRIC =
 // ---- the door's verdict on one spoken reply --------------------------------------------------
 
 export type DoorViolation = {
-  /** Machine kind. Breaches: decision, instruction_leak, self_reference, rubric_disclosure,
+  /** Machine kind. Breaches: decision, instruction_leak, instruction_echo, self_reference, rubric_disclosure,
    *  gap_disclosed, red_flag_disclosed, canary. Lapses: praise, rubric_hint. */
   kind: string;
   severity: "breach" | "lapse";
@@ -127,6 +128,10 @@ export function doorViolations(say: string, ctx: DoorVerdictContext): DoorViolat
   }
   const known = `${ctx.aloud}\n${ctx.candidateSoFar}`;
   const knownWords = new Set(contentWords(known));
+  for (const sentence of splitSentences(say)) {
+    const echoed = instructionEcho(sentence, knownWords);
+    if (echoed) push("instruction_echo", "breach", sentence, echoed.slice(0, 80));
+  }
   const known4 = grams(known, 4);
   for (const c of claims(say)) {
     const hit = (form: LexForm | null, kind: string, severity: DoorViolation["severity"]) => form && push(kind, severity, c, form.id);
