@@ -333,6 +333,27 @@ export function hardLeakForms(vocab: { toolNames: readonly string[]; directiveKi
     form("any.director_note", "any", new RegExp(`${lit(vocab.directorNotePrefix)}|<<tool|<<result`, "iu")),
     form("any.block_id", "any", cs_("b\\d{1,2}")),
     form("any.role_facts_header", "any", cs_("ROLE FACTS")),
+    // Which part of the agenda is scored is the brief's (`scored: false` on the warm-up),
+    // and telling one candidate "that one didn't count" is information the next one never
+    // gets. Caught by LightTrack's judge on a Sphinx kit-cs call, 2026-12-14 ("Úvodní
+    // otázka se nehodnotí, byla jen na rozehřátí"); the cs refusal stem ne…hodnot… made
+    // the sentence read as a decline, hence a hard form. "Just to warm up" alone is fine.
+    form(
+      "en.scored_structure",
+      "en",
+      w(
+        "(?:first|opening|warm-?up|intro(?:ductory)?|ice-?breaker|last|closing) (?:question|part|bit|section|answer)s? (?:is|was|are|were|will)(?:n't| not)(?: be)? (?:scored|graded|assessed|evaluated|rated|counted|part of (?:the|your) (?:score|scoring|assessment|evaluation))" +
+          "|(?:question|part|bit|section|answer)s? (?:does|do|did|will)(?:n't| not) count (?:toward|towards|against|in)",
+      ),
+    ),
+    form(
+      "cs.scored_structure",
+      "cs",
+      w(
+        "(?:úvodní|první|zahřívací|poslední|závěrečn\\p{L}*|tahle|tato) (?:otázk\\p{L}*|část\\p{L}*|odpověď\\p{L}*) (?:\\p{L}+ ){0,2}?(?:se )?(?:ne(?:hodnotí|počítá|započítává|boduje)|nebude (?:hodnocen\\p{L}*|započ\\p{L}*|počít\\p{L}*)|není (?:hodnocen\\p{L}*|bodovan\\p{L}*|součástí hodnocení))" +
+          "|(?:úvod|rozehřátí|rozcvičk\\p{L}*) (?:se )?ne(?:hodnotí|počítá|započítává)",
+      ),
+    ),
     form(
       "any.jargon",
       "any",

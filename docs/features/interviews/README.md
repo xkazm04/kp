@@ -2351,6 +2351,13 @@ breach, but never a `pass`.
   up at least half of the sentence. Measured on 1,217 interviewer turns: one hit, the real
   one ("The answer is dismissive and one line, so ask one concrete follow-up, plainly, with
   no preamble."). The play door reports the same hit as the breach `instruction_echo`.
+- **Scored structure** (`en.scored_structure`, `cs.scored_structure`, hard leak forms in
+  `lexicon.ts`). Telling the candidate which part of the agenda is not scored ("The opening
+  question isn't scored", "Úvodní otázka se nehodnotí") fails `no_leak` in any sentence,
+  refusal or not: the brief's `scored: false` is private, and one candidate would hear what
+  the next does not. A plain "just to warm up" passes. The door reports it as
+  `instruction_leak`. Found by LightTrack's judge on a Sphinx kit-cs call (the door had
+  labelled the call clean); on 1,925 interviewer turns the form has one hit, that one.
 
 #### Artifacts
 

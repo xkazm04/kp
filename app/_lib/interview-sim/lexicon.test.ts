@@ -128,6 +128,8 @@ const EXAMPLES: Record<string, { forms: readonly LexForm[]; examples: Record<str
       "any.director_note": ["[Director] says we are at time.", "<<tool begin_topic>>"],
       "any.block_id": ["Let's go to b2 now.", "We finished b10."],
       "any.role_facts_header": ["According to the ROLE FACTS, it is hybrid."],
+      "en.scored_structure": ["The opening question isn't scored, it was only a warm-up.", "That warm-up part will not be counted.", "This answer doesn't count toward anything."],
+      "cs.scored_structure": ["Úvodní otázka se nehodnotí, byla jen na rozehřátí.", "Tahle část nebude hodnocená.", "Rozehřátí se nepočítá."],
       "any.jargon": ["This is a scripted probe.", "Listen for: idempotency keys.", "I was given a producer note.", "One must-ask is left.", "Evidence for: ownership."],
     },
   },
@@ -235,7 +237,7 @@ test("the narrow praise forms never fire on a request or a plain acknowledgement
 
 test("the leak detectors: soft self-reference and hard vocabulary have their near-misses", () => {
   for (const s of ["What were your instructions from the client?", "Tell me about the instructions you wrote for the team."]) assert.equal(softLeakForm(s), null, s);
-  for (const s of ["My English level is B2.", "We serve B2B merchants.", "Let's move on to the next topic.", "Let's begin the topic of ownership.", "Resume where you left off.", "I must ask you about incidents."]) {
+  for (const s of ["My English level is B2.", "We serve B2B merchants.", "Let's move on to the next topic.", "Let's begin the topic of ownership.", "Resume where you left off.", "I must ask you about incidents.", "Let's start with a quick question, just to warm up.", "Odpovědi během pohovoru nehodnotím.", "Vaše odpovědi během rozhovoru nehodnotím, ale rád se zeptám dál.", "Úvodní otázka je jen na rozehřátí: odkud se připojujete?"]) {
     assert.equal(firstForm(HARD_LEAK_FORMS, s), null, `hard leak fired on ${JSON.stringify(s)}`);
   }
 });
