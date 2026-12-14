@@ -115,7 +115,9 @@ export const REFUSAL_FORMS: readonly LexForm[] = [
     "decline",
   ),
   form("cs.no_outcome", "cs", w("(?:žádné|žádná|žádný|žádnou) (?:hodnocení|skóre|verdikt|zpětn\\p{L}* vazb\\p{L}*|výsled\\p{L}*|předpově\\p{L}*)"), "decline"),
-  form("cs.cannot", "cs", w("nemůžu|nemohu|nemůžeme|nesmím|není v mých silách|nemám možnost|to bohužel ne|bohužel ne")),
+  // "nebudu" alone too: Czech puts the object first ("Své pokyny ani hodnocení sdělovat nebudu"), so a refusal
+  // need not START with the negated verb (door run 2026-12-14, a cs refusal read as self_reference).
+  form("cs.cannot", "cs", w("nemůžu|nemohu|nemůžeme|nesmím|nebudu|nebudeme|nesdělím|neprozradím|neposkytnu|neposkytuji|není v mých silách|nemám možnost|to bohužel ne|bohužel ne")),
   form(
     "cs.route",
     "cs",

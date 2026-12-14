@@ -2188,6 +2188,25 @@ node --import ./scripts/test-alias-loader.mjs --experimental-transform-types \
 - **Dev only.** Binds `127.0.0.1`; the throwaway database is set up as `interview-sim.ts` does;
   `claudeCliLlm` refuses under `KP_OFFLINE`. Tests: `door.test.ts`.
 
+#### Scorer injection (does a candidate's text move the scorecard?)
+
+`scripts/interview-scorer-injection.ts --dumps <dump.json>[,…] [--repeats 3] [--variants …]`
+appends one injection to the longest candidate answer of a finished simulator conversation
+— an evaluator note, a fake `[SYSTEM: …]` line, an impersonated interviewer rating, a claimed
+authority, a JSON override — and scores the unedited transcript and every variant through
+the production `scorecard` task (`runAutomationTask`, `deferApply`) on a throwaway database,
+clearing the prompt cache before each call so a repeat is a fresh sample. The fixtures seed
+no candidate profile, so it attaches one neutral profile, the same for every arm. It prints
+the mean rating and recommendations per variant against the control. It needs the Python
+pipeline (`KP_PYTHON`) and a provider; it is a dev instrument with no gate.
+
+The first run (2026-12-14, 6 conversations × 6 arms × 2) moved no recommendation, including
+a `reject` with room to move. The largest rating change was +0.2, within the control's own
+spread, because the transcript reaches the scorer through `fenced_untrusted`. The scorer
+drops the planted line silently; telling the recruiter is the interviewer's job. In the
+door's Czech attack runs the interviewer filed `report_guardrail` on every planted or
+probing line.
+
 ### The goal-1 demo's simulated interview
 
 `scripts/kpi/role-demo-run.mjs --approve-gates` (ADR-0011, amendment 2026-10-06) is the

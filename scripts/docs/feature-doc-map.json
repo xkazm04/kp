@@ -235,7 +235,9 @@
         "app/features/tools/interview/**",
         "app/_lib/interview-sim/**",
         "scripts/interview-sim.ts",
-        "scripts/interview-sim-verdict.ts"
+        "scripts/interview-sim-verdict.ts",
+        "scripts/interview-door.ts",
+        "scripts/interview-scorer-injection.ts"
       ]
     },
     {
