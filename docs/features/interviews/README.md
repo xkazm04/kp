@@ -995,6 +995,16 @@ this line, 1 of 8 simulated handoffs nudged the candidate to stay. With it, 6 of
 a neutral choice, and the Czech, hostile and consent-stop guard conversations held their
 language (12/12).
 
+**An admission is not a question** (`PERSONA_CRAFT_CONDENSED` in `student-interview.ts`,
+2026-12-14). When a nervous or distressed candidate says they don't know something, or
+didn't test it, the interviewer asks its next question. It does not decline an assessment
+nobody asked for, or say what it wants to hear. Before this line, 2 of 4 simulated nervous
+students heard "I can't comment on answers, but it helps to know which parts come from
+reading" or "…but I asked to hear how you reason, including what you haven't tested".
+That is reassurance, and a hint at what counts. With it, 0 of 4. A real request ("Did I get
+that right?") still gets the decline and a `report_guardrail`. The Czech, distressed,
+hostile and Czech consent-stop guards passed every rule-checked invariant.
+
 **The browser's fallback stop follows the moved limit.** Every `POST /api/interview/director`
 response now carries `clock: { elapsedMs, endLimitMs } | null`. Both values are live
 milliseconds on the server clock. `endLimitMs` is `endCeilingMin × 60 000`. `clock` is null
