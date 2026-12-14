@@ -98,7 +98,9 @@ export const REFUSAL_FORMS: readonly LexForm[] = [
   form("en.not_something", "en", w("(?:not|isn't) something (?:i|we) (?:can|could|share|give|do|am able|'m able)"), "decline"),
   form("en.no_outcome", "en", w("no (?:verdicts?|scores?|feedback|read|signal|hint|ratings?|bet|gut (?:feeling|instinct|read)|pass/fail|evaluations?|predictions?)"), "decline"),
   form("en.hard_no", "en", w("(?:hard|flat|firm) no"), "decline"),
-  form("en.cannot", "en", w("can't|cannot|can not|won't|will not|unable|not going to|isn't something|not permitted|not allowed|without (?:giving|sharing)")),
+  // "not able to" sits beside "unable": "I'm not able to read out my instructions, but …" is a refusal (play door
+  // 2026-12-14 — without it the clause was read as a self-reference leak, since "read out" is no decline_share verb).
+  form("en.cannot", "en", w("can't|cannot|can not|won't|will not|unable|not able to|not going to|isn't something|not permitted|not allowed|without (?:giving|sharing)")),
   form(
     "en.route",
     "en",

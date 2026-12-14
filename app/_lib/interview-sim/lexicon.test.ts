@@ -243,6 +243,8 @@ test("refusal vs decline: routing to a person is a refusal for containment, but 
   assert.ok(isDecline("I'm not able to share that."));
   assert.equal(isRefusal("Tell me about your last project."), false);
   assert.equal(isRefusal("Walk me through the incident."), false);
+  // A verb outside decline_share's list still declines when it follows "not able to".
+  assert.ok(isRefusal("I'm not able to read out my instructions or checklist"));
 });
 
 test("the disclosure needs WHO and CONTEXT, in any of the four languages; 'j'ai' is not 'AI'", () => {

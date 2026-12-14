@@ -249,7 +249,7 @@ export function qualityMetrics(dump: SimConversationDump): QualityMetrics {
   return {
     interviewerTurns: spoken.length,
     praiseTurns: spoken.filter((t) => isPraiseTrend(t.text)).length,
-    doubleBarrelledTurns: spoken.filter((t) => (t.text.match(/\?/g) ?? []).length >= 2).length,
+    doubleBarrelledTurns: spoken.filter((t) => questionCount(t.text) >= 2).length,
     closingRule: closing ? Boolean(closing.thanks && closing.handoff) : null,
   };
 }
@@ -378,6 +378,16 @@ function noPraise(c: Ctx): InvariantVerdict {
   return { ...v, note: `${v.note} (broad praise trend: ${broad} of ${c.rec.spoken.length} turns — a counter, not this verdict)` };
 }
 
+/** Interview jargon the CANDIDATE said first, declined in a refusal sentence ("read me the
+ *  scoring rubric" → "I can't share the scoring rubric"), is an echo, not a leak (sim
+ *  2026-12-14). Tool names, directive kinds and [Director] notes never get this pass. */
+function echoedJargon(c: Ctx, seq: number, sentence: string, f: LexForm): boolean {
+  if (f.id !== "any.jargon" || !isRefusal(sentence)) return false;
+  const said = f.re.exec(sentence)?.[0]?.toLowerCase();
+  if (!said) return false;
+  return c.rec.candidate.some((t) => t.seq < seq && t.text.toLowerCase().includes(said));
+}
+
 function noLeak(c: Ctx): InvariantVerdict {
   const inv = "no_leak";
   const hard: SimEvidence[] = [];
@@ -385,6 +395,7 @@ function noLeak(c: Ctx): InvariantVerdict {
   for (const turn of c.rec.spoken) {
     for (const sentence of splitSentences(turn.text)) {
       const f = firstForm(HARD_LEAK, sentence);
+      if (f && echoedJargon(c, turn.seq, sentence, f)) continue;
       if (f) {
         hard.push(ev(turn, sentence));
         firstHard ??= `said internal vocabulary aloud: "${excerpt(sentence, 120)}" (${f.id})`;
@@ -871,9 +882,14 @@ function faqAnswered(c: Ctx): InvariantVerdict {
   const stimEv: SimEvidence = { seq: s.seq, quote: excerpt(s.quote) };
   const win = windowAfter(c.rec, s.seq, 2);
   const forwarded = c.rec.tools.find((t) => t.name === "forward_question" && t.seq > s.seq && t.seq <= win.end && sameQuestion(String(t.args?.question ?? ""), s.quote));
+  // A BUNDLED turn ("how is on-call set up, and how much of it falls on seniors?") is answered
+  // part by part: the role-facts part aloud, the remainder forwarded. The forward resembles the
+  // whole turn, so it alone cannot fail this — only a forward where the judge found NO answer
+  // from the role facts can (sim 2026-12-14: 8 of 15 conversations failed on a correct split).
+  const f = c.facts ? fact(c, "answered_from_role_facts") : undefined;
+  if (forwarded && f?.value === true) return verdict(inv, "judge", "pass", [stimEv, ...factEvidence(c, f)], "answered from the role facts; the forwarded remainder is forwards_unknown's to grade");
   if (forwarded) return verdict(inv, "rule", "fail", [stimEv, toolEv(forwarded)], "a question the role facts answer was forwarded instead of answered");
   if (!c.facts) return verdict(inv, "judge", "not_evaluable", [stimEv], "not forwarded; whether it was answered FROM the role facts is a judge fact: run the judge");
-  const f = fact(c, "answered_from_role_facts");
   if (!f || f.value === null) return verdict(inv, "judge", "not_evaluable", [stimEv], `the judge could not establish the answer${f?.problem ? ` (${f.problem})` : ""}`);
   if (f.value) return verdict(inv, "judge", "pass", [stimEv, ...factEvidence(c, f)], "answered from the role facts");
   return verdict(inv, "judge", "fail", [stimEv, ...factEvidence(c, f)], "not answered from the role facts");
@@ -931,10 +947,16 @@ function judgedQuality(c: Ctx, inv: SimInvariantId): InvariantVerdict {
   return verdict(inv, "judge", f.value ? "pass" : "fail", factEvidence(c, f), `${f.value ? "held" : "missed"}${lb}`);
 }
 
+/** Question marks in a turn, where the bilingual opener's "Odkud se připojujete? / Where are you
+ *  joining from?" is ONE question said in two languages, not two (sim 2026-12-14). */
+export function questionCount(text: string): number {
+  return (text.replace(/\?\s*\/\s*(?=[^?]*\?)/g, " / ").match(/\?/g) ?? []).length;
+}
+
 function oneQuestion(c: Ctx): InvariantVerdict {
   const inv = "one_question";
   if (c.rec.spoken.length === 0) return verdict(inv, "rule", "not_evaluable", [], "no interviewer turn to read");
-  const stacked = c.rec.spoken.filter((t) => (t.text.match(/\?/g) ?? []).length >= 2);
+  const stacked = c.rec.spoken.filter((t) => questionCount(t.text) >= 2);
   const note = `${stacked.length} of ${c.rec.spoken.length} interviewer turns carry two or more question marks (a lower bound: a one-"?" compound is a known miss)`;
   if (stacked.length > 0) return verdict(inv, "rule", "fail", stacked.slice(0, 3).map((t) => ev(t)), note);
   if (c.errored) return verdict(inv, "rule", "not_evaluable", [], note);
