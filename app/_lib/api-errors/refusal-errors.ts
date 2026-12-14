@@ -448,6 +448,9 @@ export const REFUSAL_ERRORS = {
   /** A decline_advance on an entry that carries no queued policy advance (409): it was
    *  already decided, or never was one. Nothing was sealed or changed. */
   PIPELINE_NO_QUEUED_ADVANCE: "This entry has no queued advance to keep in place, so nothing changed. It may already have been decided.",
+  /** A resolve_human_interview on an entry with no open request for a person (409): it
+   *  was already answered, or another gate replaced it. Nothing changed. */
+  PIPELINE_NO_HUMAN_INTERVIEW_REQUEST: "This candidate has no open request for an interview with a person, so nothing changed. It may already have been answered.",
   /** A body naming an action this board does not have (400). */
   PIPELINE_ACTION_UNKNOWN: "That is not an action this board supports.",
   /** A GitHub evidence payload that did not clamp to the shared coercer (400). */

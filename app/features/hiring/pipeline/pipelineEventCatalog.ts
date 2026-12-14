@@ -33,6 +33,7 @@ import {
   Timer,
   Undo2,
   Unlock,
+  User,
   UserCheck,
   UserPlus,
   Wrench,
@@ -146,6 +147,10 @@ export const EVENT_KINDS = [
   "interviewer_brief_skipped",
   // interview/connect — the live call fell back to the other voice provider.
   "interview_failover",
+  // interview/request-human — the candidate asked for a person; the pipeline door's
+  // resolve_human_interview — a person answered it (WP3 free-interview-link).
+  "human_interview_requested",
+  "human_interview_resolved",
   "offer_sent",
   // comms-dispatch.ts — the offer-deadline nudge.
   "offer_reminder_sent",
@@ -252,6 +257,8 @@ export const EVENT_CATALOG: Record<EventKind, EventMeta> = {
   interviewer_brief_sent: { Icon: Mail, tone: "text-steel" },
   interviewer_brief_skipped: { Icon: MailWarning, tone: "text-amber-600" },
   interview_failover: { Icon: Shuffle, tone: "text-amber-600" },
+  human_interview_requested: { Icon: User, tone: "text-amber-600" },
+  human_interview_resolved: { Icon: UserCheck, tone: "text-moss" },
   offer_sent: { Icon: Mail, tone: "text-steel" },
   offer_reminder_sent: { Icon: Mail, tone: "text-steel" },
   comm_resent: { Icon: Send, tone: "text-steel" },

@@ -189,6 +189,10 @@ export type InterviewSession = {
    *  so an edit cannot change what a candidate already holding a link is asked. NULL
    *  when the job has no kit. */
   kitId: string | null;
+  /** When the candidate asked, from this link, for an interview with a PERSON instead
+   *  (WP3 free-interview-link; markInterviewHumanRequested). Set once; NULL = never asked.
+   *  Optional so fixtures that build a session by hand need not name it. */
+  humanRequestedAt?: string | null;
 };
 
 type InterviewRow = {
@@ -220,6 +224,7 @@ type InterviewRow = {
   recordings_json: string | null;
   last_activity_at: string | null;
   kit_id: string | null;
+  human_requested_at?: string | null;
 };
 
 function rowToInterview(r: InterviewRow): InterviewSession {
@@ -258,6 +263,7 @@ function rowToInterview(r: InterviewRow): InterviewSession {
     recordings: safeRowParse<RecordingMeta[]>(r.recordings_json ?? null, "interview.recordings", r.id) ?? [],
     lastActivityAt: r.last_activity_at ?? null,
     kitId: r.kit_id ?? null,
+    humanRequestedAt: r.human_requested_at ?? null,
   };
 }
 
@@ -818,6 +824,19 @@ export function setInterviewSessionProvider(
       `UPDATE interview_sessions SET provider=?, failover_from=COALESCE(failover_from, ?), updated_at=? WHERE id=? AND status='${LIVE_INTERVIEW_STATUS}'`
     )
     .run(provider, failoverFrom ?? null, new Date().toISOString(), id);
+  return res.changes > 0;
+}
+
+/** The candidate asked for an interview with a person (WP3 free-interview-link). Set
+ *  ONCE: the `IS NULL` precondition is the idempotence, so a second request (a double
+ *  click, a reload, a second tab) changes nothing and the caller reports `already`.
+ *  Any status may carry it — the route decides which links may ask; the AI link stays
+ *  valid either way. `updated_at` is NOT touched: it is the current attempt's start that
+ *  billing and the director's clock read. Returns true only for the write that set it. */
+export function markInterviewHumanRequested(id: string, at: string = new Date().toISOString()): boolean {
+  const res = ensureDb()
+    .prepare(`UPDATE interview_sessions SET human_requested_at=? WHERE id=? AND human_requested_at IS NULL`)
+    .run(at, id);
   return res.changes > 0;
 }
 

@@ -2818,6 +2818,10 @@ export function anonymizeEntry(entryId: string, reason: "expiry" | "erasure" = "
       `UPDATE pipeline_entries
           SET candidate_label = ?, contact = NULL, github_handle = NULL, github_json = NULL,
               notes = NULL, erasure_token = NULL, optout_token = NULL, applicant_key = NULL,
+              -- A candidate's request for a person carries THEIR OWN WORDS in the detail
+              -- (approval-kinds.ts humanInterviewDetail): scrubbed with the rest of their
+              -- PII. The gate itself stays — someone still owes them an answer.
+              approval_detail = CASE WHEN approval_kind = 'human_interview' THEN NULL ELSE approval_detail END,
               anonymized_at = ?, updated_at = ?
         WHERE id = ? AND workspace_id = ? AND anonymized_at IS NULL`
     ).run(masked, now, now, entryId, workspaceId);

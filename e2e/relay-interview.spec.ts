@@ -102,6 +102,9 @@ test("a relay interview runs typed: open, two answers, end — and the record is
   });
 
   await tab.goto(`/interview/${token}`);
+  // WP3: the relay disclosure, and the request-a-person offer before the call.
+  await expect(tab.getByText(/How this call works: an AI runs this interview/)).toBeVisible();
+  await expect(tab.getByRole("button", { name: "Ask for a person instead" })).toBeVisible();
   await tab.getByRole("checkbox").first().check();
   await tab.getByRole("button", { name: "Start the call" }).click();
 
@@ -118,6 +121,17 @@ test("a relay interview runs typed: open, two answers, end — and the record is
   await field.fill(ANSWER_1);
   await panel.getByRole("button", { name: "Send" }).click();
   await expect(panel.getByText(SECOND)).toBeVisible({ timeout: 60_000 });
+
+  // WP3: mid-call, the candidate asks for a person from the turn panel. The call goes on.
+  const humanAsked = tab.waitForResponse((r) => new URL(r.url()).pathname === "/api/interview/request-human");
+  await panel.getByRole("button", { name: "Ask for a person instead" }).click();
+  await panel.getByRole("textbox", { name: /Anything you'd like us to know/ }).fill("I'd rather talk to someone.");
+  await panel.getByRole("button", { name: "Send request" }).click();
+  const asked = await humanAsked;
+  expect(asked.ok(), `POST /api/interview/request-human responded ${asked.status()}`).toBe(true);
+  expect(await asked.json()).toEqual({ requested: true, already: false });
+  await expect(panel.getByRole("status").filter({ hasText: "Your request is sent." })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Ask for a person instead" })).toHaveCount(0);
 
   await expect(field).toBeEnabled({ timeout: 30_000 });
   await field.fill(ANSWER_2);

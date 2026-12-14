@@ -16,6 +16,21 @@ import type { RelayCandidateInput } from "./relay-engine";
 
 export const RELAY_WHISPER_TIMEOUT_MS = 20_000;
 
+/** Whether the on-device engine could transcribe a clip RIGHT NOW (WP3 free-interview-link:
+ *  the relay /connect answer's `stt`). A probe only — the binary lookup, the model folder
+ *  read and a stat, cached by the package — never a transcription and never a spawn. Any
+ *  failure reads as "no": the browser then starts in typed mode when it has no caption
+ *  either, rather than discovering it after two empty turns. */
+export async function relayWhisperReady(stt?: Pick<ReturnType<typeof getLocalStt>, "status">): Promise<boolean> {
+  try {
+    const statuses = await (stt ?? getLocalStt()).status();
+    return statuses.some((s) => s.allowed && s.probe.state === "ready");
+  } catch (err) {
+    console.warn(`[relay:stt] whisper probe failed (${err instanceof SttError ? err.code : "error"}); reporting no local transcription.`);
+    return false;
+  }
+}
+
 /** The candidate's words for a voice turn, or null when neither the clip nor the
  *  draft yields any. Never throws. */
 export async function transcribeRelayClip(opts: {

@@ -47,6 +47,9 @@ export type InterviewPortalClientProps = {
   recordingOffered: boolean;
   /** The candidate's durable /status link, for the closing card. */
   statusHref: string | null;
+  /** WP3: the "talk to a person" offer — null on a rehearsal (nobody owes a test caller
+   *  a person); `requested` = the candidate already asked from this link. */
+  humanRequest: { requested: boolean } | null;
 };
 
 export function InterviewPortalClient({
@@ -61,6 +64,7 @@ export function InterviewPortalClient({
   reviewContact,
   recordingOffered,
   statusHref,
+  humanRequest,
 }: InterviewPortalClientProps) {
   const [agenda, setAgenda] = useState<CandidateAgendaView | null>(null);
   const [agendaState, setAgendaState] = useState<DirectorAgendaState>({ activeBlockId: null, coveredBlockIds: [] });
@@ -81,7 +85,14 @@ export function InterviewPortalClient({
       <div className="order-1 lg:order-2">
         {/* M2: the AI/human-review disclosure sits ABOVE the call card so the
             reassurance is visible before the Start decision. */}
-        <AiDisclosure className="mb-6" interviewNote regimeId={regimeId} retentionMonths={retentionMonths} reviewContact={reviewContact} />
+        <AiDisclosure
+          className="mb-6"
+          interviewNote
+          relayNote={provider === "relay"}
+          regimeId={regimeId}
+          retentionMonths={retentionMonths}
+          reviewContact={reviewContact}
+        />
         <div className={`${PANEL} p-5 sm:p-6`}>
           <VoiceInterviewClient
             token={token}
@@ -92,6 +103,7 @@ export function InterviewPortalClient({
             lockSettings
             recordingOffered={recordingOffered}
             statusHref={statusHref}
+            humanRequest={humanRequest}
             onAgenda={setAgenda}
             onAgendaState={setAgendaState}
           />

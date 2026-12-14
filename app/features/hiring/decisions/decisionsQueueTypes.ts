@@ -44,6 +44,9 @@ export const DECISIONS_QUEUE_KINDS = [
   "scorecard_review",
   "rejection_review",
   "offer_review",
+  // The candidate asked for an interview with a person (WP3 free-interview-link). Rendered
+  // by DecisionsHumanInterviewRequests, resolved there with `resolve_human_interview`.
+  "human_interview",
 ] as const;
 
 const QUEUE_KINDS: ReadonlySet<string> = new Set<string>(DECISIONS_QUEUE_KINDS);

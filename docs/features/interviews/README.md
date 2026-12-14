@@ -3625,8 +3625,11 @@ wrapped in `withWorkspace`. Each has a per-token rate limit pinned in
 1. **`/connect`** is unchanged up to the provider: consent, agenda, and the directed
    brief built server-side. The relay adapter mints nothing. It remembers the private
    brief for the turns (`relay-brief-cache.ts`) and answers
-   `connect: { provider: "relay", languages, ttsFallback: ["cs","en"] }`. The brief never
-   reaches the browser.
+   `connect: { provider: "relay", languages, ttsFallback: ["cs","en"], stt }`. The brief
+   never reaches the browser. `stt` says whether this server can transcribe a spoken
+   answer right now: a **probe** of whisper.cpp (`relayWhisperReady` in
+   `relay-transcribe.ts`: binary lookup, model folder, size check, cached by the
+   package), never a transcription and never a spawn.
 2. **Opening.** The browser posts a turn with `kind: "open"` (mode `text`, no text), and
    the engine returns the interviewer's opening line.
 3. **Each answer.** The browser posts `mode: "voice"` (a 16 kHz mono WAV clip plus the
@@ -3732,6 +3735,93 @@ row), and the `llm_usage` row reads `provider: "relay"`,
 - **`KP_RELAY_ENGINE=scripted`** runs the whole flow with no key and no model, outside
   production.
 
+### Candidate client (relay)
+
+The browser half is `app/_components/voice/transport/relay.ts` (a `CallTransport` with
+`finalizeOn: "immediate"`) plus `app/_components/voice/relay/` (capture, VAD, captions,
+speaker, `RelayTurnPanel`, `TypedTurnInput`). `VoiceInterview.tsx` branches on
+`connect.provider === "relay"`; the portal flow around it (disclosure, consent, mic test,
+recording consent, resume, End, `/complete`) is the same as for every provider.
+
+- **Modes.** Voice or typed, switchable at any time ("Type instead" / "Answer by voice").
+  Typed is automatic when there is no microphone permission or no
+  `MediaRecorder`/`AudioContext` (`micUnavailable`, `voiceUnsupported`).
+- **Turn-taking.** An energy VAD on an `AnalyserNode` ends the turn after 1.5 s of
+  silence (the first 400 ms only feed the noise floor; under 300 ms of speech is not an
+  answer; 90 s is the hard cap, under the 3 MB upload limit). **Done** ends it at once.
+  The clip is a 16 kHz mono WAV.
+- **Captions and fidelity.** The browser's `SpeechRecognition` gives the live caption and
+  `draftText`, with `processLocally` where the browser supports it, and never before
+  consent. The server's whisper transcript replaces it (`candidateText`). Without
+  `SpeechRecognition` (Firefox) voice still works through whisper, with no live caption.
+- **No transcription anywhere.** When `/connect` says `stt: false` (no local whisper) and
+  this browser cannot caption either, the call **starts in typed mode** with the
+  `voiceNotTranscribed` notice on turn one (`relayVoiceUntranscribable`), instead of
+  finding out after two empty turns. An older server that sends no `stt` is assumed able.
+- **Speaking.** `speechSynthesis` with a voice matching the session language; when there
+  is none, `/api/interview/speak` (Czech and English, Piper); when neither works, the
+  text only. The text is always shown. Replies are cleaned (markdown, URLs, emoji) and
+  chunked at sentence boundaries.
+- **No barge-in.** The microphone is not captured while the interviewer speaks.
+- **No director heartbeat and no live agenda.** The relay sends no
+  `/api/interview/director` heartbeat, so the sidebar agenda does not tick during a relay
+  call; the director acts on each turn server-side.
+- **e2e.** `e2e/relay-interview.spec.ts` is keyless against a server with
+  `KP_VOICE_INTERVIEW=1 KP_VOICE_RELAY=1 KP_RELAY_ENGINE=scripted`: a typed call, open
+  plus two answers, End, `/complete`, and the request-a-person button in the turn panel.
+  It is not in the keyless release subset.
+
+### Request a human interview
+
+On `/interview/[token]`, for **every provider**, the candidate can ask for an interview
+with a person instead of the AI (EU AI Act Art. 50 disclosure; the human option many
+candidates ask for). The AI link **stays valid**: asking never revokes, advances or
+rejects anything.
+
+- **Where.** `app/_components/voice/RequestHumanButton.tsx`, below the recording consent
+  before the call (all providers), and in the relay turn panel's controls row during a
+  relay call (`RelayTurnPanel`'s `slot`). One request state (`useHumanRequest`) serves
+  both places, seeded from `interview_sessions.human_requested_at` by the page. An
+  optional note of up to 500 characters goes with it. After sending, the button is gone
+  and a `role="status"` line confirms. A rehearsal (`isKitRehearsal`) and the recruiter's
+  lab do not show it.
+- **Door.** `POST /api/interview/request-human` `{ token, note? }` →
+  `{ requested: true, already }` (`app/api/interview/request-human/route.ts`). A public
+  token route (`public-routes.ts` EXACT entry, not wrapped in `withWorkspace`), body cap
+  8 KB, 10 / 10 min per token (`rate-limit-contract.test.ts`). It refuses with the
+  existing codes `INTERVIEW_LINK_NOT_FOUND`, `INTERVIEW_ALREADY_COMPLETED`,
+  `INTERVIEW_LINK_INACTIVE`, `INTERVIEW_LINK_EXPIRED`, `VOICE_REQUEST_INVALID`,
+  `PAYLOAD_TOO_LARGE`, `TOO_MANY_REQUESTS`; a store failure is `INTERVIEW_REQUEST_HUMAN_FAILED`.
+- **Idempotent per link.** `markInterviewHumanRequested` sets `human_requested_at` once
+  (an `IS NULL` precondition); a repeat answers `already: true` and writes nothing.
+- **What the owner sees.** On a candidate interview (`isCandidateInterview`) whose entry
+  is active, the request raises the **`human_interview` approval**
+  (`app/_lib/approval-kinds.ts`) with the note in `approval_detail`, and writes a
+  `human_interview_requested` event (a candidate's act: `auto: false`). The approval is
+  raised only when **no other gate is pending** (compare-and-swap on
+  `approval_kind IS NULL`); when one is, the event alone records the request on the
+  timeline. The kind is in `DECISIONS_QUEUE_KINDS`, so the Decisions badge
+  (`attentionCounts().decisions`) counts it, and the Decisions tab lists it in
+  `DecisionsHumanInterviewRequests.tsx` with the candidate's note.
+- **Resolving.** "Mark as answered" posts the entry door's `resolve_human_interview`
+  action (`app/api/pipeline/[id]/route.ts`, seat `pipeline:write`): the gate clears with
+  a compare-and-swap on the kind, nothing moves and nothing is sealed or sent, and a
+  `human_interview_resolved` event names the person. A stale card answers
+  `PIPELINE_NO_HUMAN_INTERVIEW_REQUEST` 409. Arranging the interview itself happens where
+  it always does (Schedule, or a message to the candidate).
+- **No pipeline entry.** A rehearsal, a lab call or a demo session records nothing on
+  any pipeline and still answers `{ requested: true }`.
+- **Erasure.** The note is the candidate's own words: `anonymizeEntry` clears
+  `approval_detail` when the kind is `human_interview` (the gate itself stays, because
+  someone still owes them an answer). The event never carries the note.
+
+**Relay disclosure.** When the session's provider is `relay`, the AI disclosure above
+the call card adds `aiDisclosure.relayProcessing`: the answers are transcribed on the
+organization's own server, the browser may caption with its own speech service (and that
+caption is kept when the server cannot transcribe), the interviewer's words are written
+by an AI service, and a person reads the conversation and makes any decision. It does
+not claim that nothing leaves the machine.
+
 ### Known gaps
 
 - **No barge-in.** The candidate cannot interrupt a reply, and only one turn is in
@@ -3746,6 +3836,10 @@ row), and the `llm_usage` row reads `provider: "relay"`,
   only. whisper.cpp and TTS add more, and that has not been measured yet.
 - **The scripted engine is canned.** It exercises the plumbing and does not interview.
 - **No recruiter surface renders `fidelity` yet.** It is recorded on the event row.
+- **A request for a person that meets another pending gate is not queued.** It is on the
+  candidate's timeline (`human_interview_requested`) but raises no approval, so the
+  Decisions list shows it only once that gate is resolved and the candidate asks again
+  (which answers `already`, so in practice not at all). Nobody is emailed about a request.
 
 ## Keyless / degraded behavior
 

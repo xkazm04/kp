@@ -77,7 +77,7 @@ live on the other side of a route.
 
 <!-- BEGIN GENERATED ROUTES -->
 
-_319 routes, 429 handlers._
+_320 routes, 430 handlers._
 
 ### `/api/agents`
 
@@ -400,6 +400,7 @@ _319 routes, 429 handlers._
 | `/api/interview/director` | POST | public |
 | `/api/interview/recording` | POST | public |
 | `/api/interview/recording/[sessionId]` | GET | gated |
+| `/api/interview/request-human` | POST | public |
 | `/api/interview/revoke` | POST | gated |
 | `/api/interview/sessions` | GET | gated |
 | `/api/interview/sessions/[id]` | GET | gated |

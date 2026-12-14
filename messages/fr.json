@@ -1239,6 +1239,7 @@
     "body": "Nous utilisons l’AI pour assister la présélection et les entretiens, en évaluant vos <highlight>compétences, votre expérience et votre adéquation</highlight> au poste. Répondre non à une condition que le poste exige expressément ne met pas fin seule à la candidature : elle est mise en attente pour une personne, et seule sa confirmation la rejette. Vous savez ensuite de quelle condition il s’agissait et vous pouvez demander qu’une personne réexamine la décision. Tout rejet revient à une personne : aucun réglage ne peut confier cette décision à la machine. Chaque offre est validée par une personne, et aucun réglage d’un espace de travail ne peut confier à la machine une décision de présélection ou d’offre. Vous pouvez demander un examen humain à tout moment.",
     "dataConsent": "En soumettant, vous acceptez que nous traitions vos données personnelles pour ce poste pendant une durée maximale de {months, plural, one {# mois} other {# mois}}. Vous pouvez consulter vos données ou en demander l’effacement à tout moment via le lien présent dans nos messages.",
     "interviewData": "À propos de cet entretien : le recruteur peut lire votre transcription et l’évaluation de l’AI pendant {months, plural, one {# mois} other {# mois}} au maximum. Ensuite, vos propos lui sont masqués. Pour demander l’effacement de vos données, utilisez le lien « Vos données » en bas de chacun de nos messages. Pour demander qu’une personne réexamine une décision, {hasContact, select, yes {écrivez à {contact}.} other {contactez l’équipe de recrutement auprès de laquelle vous avez postulé.}}",
+    "relayProcessing": "Comment se déroule cet appel : une IA mène cet entretien. Vos réponses orales sont transcrites sur le propre serveur de l’organisation. Votre navigateur peut utiliser son propre service de reconnaissance vocale pour afficher des sous-titres en direct, et si le serveur ne peut pas transcrire une réponse, c’est ce sous-titre qui est conservé. Les questions et les réponses de l’interlocuteur sont rédigées par un service d’IA. Une personne lit la conversation et prend toute décision.",
     "regimeNote": "Évalué selon {framework}. Vos données personnelles sont traitées selon {dataLaw}."
   },
   "errors": {
@@ -1285,6 +1286,7 @@
     "INTERVIEW_KIT_FAILED": "Impossible de charger ou d’enregistrer le guide d’entretien de ce poste. Veuillez réessayer.",
     "INTERVIEW_DIRECTOR_FAILED": "Impossible d’enregistrer la progression de l’entretien. L’appel continue.",
     "INTERVIEW_RECORDING_FAILED": "Impossible d’enregistrer l’audio de l’entretien. L’entretien lui-même n’est pas affecté.",
+    "INTERVIEW_REQUEST_HUMAN_FAILED": "Impossible d’envoyer votre demande. Merci de réessayer.",
     "INTERVIEW_RECORDING_NOT_OFFERED": "Cet entretien n’est pas enregistré.",
     "INTERVIEW_RECORDING_CLOSED": "Cet entretien n’accepte plus d’audio.",
     "INTERVIEW_RECORDING_TYPE_UNSUPPORTED": "Ce format audio ne peut pas être conservé.",
@@ -1394,6 +1396,7 @@
     "PIPELINE_DECISION_NOT_SEALED": "Cette décision n’a pas pu être enregistrée, elle n’a donc pas été appliquée. Rien n’a changé et rien n’a été envoyé. Réessayez dans un instant.",
     "PIPELINE_ENTRY_HIRED": "Ce candidat est déjà embauché et ne peut donc pas être refusé. Rien n’a changé.",
     "PIPELINE_NO_QUEUED_ADVANCE": "Ce candidat n’a aucune avancée en attente à laisser en place, donc rien n’a changé. Elle a peut-être déjà été décidée.",
+    "PIPELINE_NO_HUMAN_INTERVIEW_REQUEST": "Ce candidat n’a aucune demande ouverte d’entretien avec une personne, rien n’a donc changé. Elle a peut-être déjà été traitée.",
     "PIPELINE_ACTION_UNKNOWN": "Ce tableau ne prend pas en charge cette action.",
     "PIPELINE_GITHUB_EVIDENCE_INVALID": "Ces éléments GitHub ne sont pas au format attendu.",
     "PIPELINE_ADD_REASONS_INVALID": "Les raisons jointes à cet ajout n'ont pas le format attendu.",
@@ -2582,6 +2585,18 @@
           "voiceUnsupported": "Ce navigateur ne peut pas enregistrer de réponse orale : vous pouvez écrire vos réponses.",
           "voiceNotTranscribed": "Vos réponses orales ne passent pas sur ce serveur : merci de les écrire."
         }
+      },
+      "requestHuman": {
+        "intro": "Vous préférez parler à une personne ? Vous pouvez demander un entretien avec un membre de l’équipe à la place. Ce lien reste valable : vous pouvez toujours passer l’entretien avec l’IA.",
+        "button": "Demander plutôt une personne",
+        "noteLabel": "Quelque chose à nous dire ? (facultatif)",
+        "notePlaceholder": "Par exemple, un horaire qui vous convient ou pourquoi vous préférez une personne.",
+        "send": "Envoyer la demande",
+        "sending": "Envoi…",
+        "cancel": "Annuler",
+        "sent": "Votre demande est envoyée. Un membre de l’équipe vous contactera au sujet d’un entretien avec une personne. Vous pouvez tout de même passer l’entretien avec l’IA maintenant si vous le souhaitez.",
+        "already": "Vous avez demandé un entretien avec une personne. Un membre de l’équipe vous contactera. Vous pouvez tout de même passer l’entretien avec l’IA maintenant si vous le souhaitez.",
+        "failed": "Votre demande n’a pas abouti. Merci de réessayer."
       }
     },
     "brief": {
@@ -3075,7 +3090,8 @@
         "scorecard_review": "Une grille d’évaluation à examiner",
         "rejection_review": "Un rejet à confirmer",
         "offer_review": "Une offre à approuver",
-        "calendar": "Un entretien à planifier"
+        "calendar": "Un entretien à planifier",
+        "human_interview": "Une demande de personne"
       },
       "done": "Terminé",
       "slaDefault": "Valeur par défaut du rôle : {days, plural, one {# jour} other {# jours}}",
@@ -3337,6 +3353,8 @@
       "interviewer_brief_sent": "a fait l’objet d’un brief pour l’intervieweur",
       "interviewer_brief_skipped": "aucun briefing d’intervieweur (pas d’adresse au dossier)",
       "interview_failover": "a vu son entretien basculer vers un autre fournisseur vocal",
+      "human_interview_requested": "a demandé un entretien avec une personne plutôt qu’avec l’IA",
+      "human_interview_resolved": "a obtenu une réponse à sa demande de parler à une personne",
       "offer_sent": "a reçu une offre",
       "comm_resent": "s’est vu renvoyer un message",
       "interview_scheduled": "a confirmé un créneau d’entretien",
@@ -4769,6 +4787,16 @@
         "doneUnknown": "Approuvée. L’envoi de l’e-mail n’a pas pu être confirmé ici. Consultez la boîte d’envoi.",
         "close": "Fermer"
       }
+    },
+    "humanInterview": {
+      "title": "{count, plural, one {# candidat(e) demande} other {# candidat(e)s demandent}} une personne",
+      "help": "Ces candidat(e)s ont demandé, depuis leur lien d’entretien, un entretien avec une personne plutôt qu’avec l’IA. Organisez-le comme d’habitude, puis marquez la demande comme traitée. Leur lien d’entretien avec l’IA reste valable.",
+      "asked": "demandé le {date}",
+      "note": "Selon leurs mots : « {note} »",
+      "noNote": "Aucune note laissée.",
+      "resolve": "Marquer comme traitée",
+      "resolving": "Enregistrement…",
+      "resolveFailed": "La demande n’a pas pu être marquée comme traitée."
     },
     "ledger": {
       "decide": "Décider",
@@ -8836,6 +8864,8 @@
         "interviewer_brief_sent": "Intervieweur briefé",
         "interviewer_brief_skipped": "Brief de l’intervieweur ignoré (pas d’e-mail)",
         "interview_failover": "Entretien basculé vers un autre fournisseur",
+        "human_interview_requested": "Le candidat demande une personne",
+        "human_interview_resolved": "Demande de personne traitée",
         "comm_resent": "Message renvoyé",
         "rejection_comms_failed": "Échec de l’e-mail de refus",
         "offer_comms_failed": "Échec de l’e-mail d’offre",
@@ -16759,7 +16789,8 @@
       "scorecard_review": "{count, plural, one {# scorecard} other {# scorecards}}",
       "rejection_review": "{count, plural, one {# rejet à confirmer} other {# rejets à confirmer}}",
       "offer_review": "{count, plural, one {# offre rédigée} other {# offres rédigées}}",
-      "calendar": "{count, plural, one {# créneau d’entretien} other {# créneaux d’entretien}}"
+      "calendar": "{count, plural, one {# créneau d’entretien} other {# créneaux d’entretien}}",
+      "human_interview": "{count, plural, one {# demande de personne} other {# demandes de personne}}"
     },
     "needsHand": "vous attend, commencez ici",
     "motionHand": "en cours aujourd’hui",

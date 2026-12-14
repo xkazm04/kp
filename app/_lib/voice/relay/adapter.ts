@@ -13,6 +13,7 @@ import type { VoiceAdapter, VoiceConnect, VoiceToolDef } from "../types";
 import { rememberRelayBrief } from "./relay-brief-cache";
 import { relayEngineStatus, CLI_ENGINE_UNLOCK_ENV } from "./relay-llm";
 import { RELAY_TTS_LANGUAGES } from "./relay-types";
+import { relayWhisperReady } from "./relay-transcribe";
 
 export const RELAY_ENABLE_ENV = "KP_VOICE_RELAY";
 
@@ -24,6 +25,9 @@ function primary(language: string | null | undefined): string | null {
 
 export class RelayVoiceAdapter implements VoiceAdapter {
   readonly id = "relay" as const;
+
+  /** Test seam: whether on-device transcription is ready (defaults to the whisper probe). */
+  constructor(private readonly sttReady: () => Promise<boolean> = () => relayWhisperReady()) {}
 
   get requiredEnv(): readonly string[] {
     const status = relayEngineStatus();
@@ -52,6 +56,7 @@ export class RelayVoiceAdapter implements VoiceAdapter {
       rememberRelayBrief(opts.sessionToken, { instructions: opts.instructions, directed: Boolean(opts.tools && opts.tools.length > 0) });
     }
     const lang = primary(opts.language) ?? "en";
-    return { provider: "relay", languages: [lang], ttsFallback: [...RELAY_TTS_LANGUAGES] };
+    // `stt`: can THIS server transcribe a spoken answer (WP3)? A probe, never a spawn.
+    return { provider: "relay", languages: [lang], ttsFallback: [...RELAY_TTS_LANGUAGES], stt: await this.sttReady() };
   }
 }

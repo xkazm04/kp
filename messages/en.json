@@ -1239,6 +1239,7 @@
     "body": "We use AI to assist screening and interviews, assessing your <highlight>skills, experience, and fit</highlight> for the role. Answering no to a must-have the role states does not end an application by itself: it is held for a person, and only a person's confirmation rejects it. You are then told which must-have it was and can ask a person to review it. Every rejection is a person's: no setting can hand that decision to the machine. A person approves every offer, and no workspace setting can hand a screening or offer decision to the machine. You can ask for a human review at any point.",
     "dataConsent": "By submitting, you agree we may process your personal data for this role for up to {months, plural, one {# month} other {# months}}. You can review or request erasure of your data anytime via the link in our messages.",
     "interviewData": "About this interview: the recruiter can read your transcript and the AI scorecard for up to {months, plural, one {# month} other {# months}}. After that, your words are hidden from them. To ask us to delete your data, use the \"Your data\" link at the bottom of any message from us. To ask for a person to review a decision, {hasContact, select, yes {write to {contact}.} other {contact the hiring team you applied to.}}",
+    "relayProcessing": "How this call works: an AI runs this interview. Your spoken answers are transcribed on the organization's own server. Your browser may use its own speech service to show live captions, and if the server can't transcribe an answer, that caption is what is kept. The interviewer's questions and replies are written by an AI service. A person reads the conversation and makes any decision.",
     "regimeNote": "Assessed under {framework}; your personal data is processed under {dataLaw}."
   },
   "errors": {
@@ -1285,6 +1286,7 @@
     "INTERVIEW_KIT_FAILED": "Could not load or save this role's interview kit. Please try again.",
     "INTERVIEW_DIRECTOR_FAILED": "Could not update the interview's progress. The call continues.",
     "INTERVIEW_RECORDING_FAILED": "Could not save the interview audio. The interview itself is unaffected.",
+    "INTERVIEW_REQUEST_HUMAN_FAILED": "Could not send your request. Please try again.",
     "INTERVIEW_RECORDING_NOT_OFFERED": "This interview is not being recorded.",
     "INTERVIEW_RECORDING_CLOSED": "This interview is no longer accepting audio.",
     "INTERVIEW_RECORDING_TYPE_UNSUPPORTED": "That audio format can't be stored.",
@@ -1394,6 +1396,7 @@
     "PIPELINE_DECISION_NOT_SEALED": "This decision couldn't be recorded, so it was not applied. Nothing changed and nothing was sent. Try again shortly.",
     "PIPELINE_ENTRY_HIRED": "This candidate is already hired, so they can't be rejected. Nothing changed.",
     "PIPELINE_NO_QUEUED_ADVANCE": "This entry has no queued advance to keep in place, so nothing changed. It may already have been decided.",
+    "PIPELINE_NO_HUMAN_INTERVIEW_REQUEST": "This candidate has no open request for an interview with a person, so nothing changed. It may already have been answered.",
     "PIPELINE_ACTION_UNKNOWN": "That is not an action this board supports.",
     "PIPELINE_GITHUB_EVIDENCE_INVALID": "That GitHub evidence is not in the expected shape.",
     "PIPELINE_ADD_REASONS_INVALID": "The reasons attached to this add are not in the expected shape.",
@@ -2582,6 +2585,18 @@
           "voiceUnsupported": "This browser can't record a spoken answer, so you can type your answers instead.",
           "voiceNotTranscribed": "Your spoken answers aren't coming through on this server, so please type them instead."
         }
+      },
+      "requestHuman": {
+        "intro": "Would you rather talk to a person? You can ask for an interview with someone from the team instead. This link stays open, so you can still take the AI interview.",
+        "button": "Ask for a person instead",
+        "noteLabel": "Anything you'd like us to know? (optional)",
+        "notePlaceholder": "For example, a time that suits you or why you prefer a person.",
+        "send": "Send request",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "sent": "Your request is sent. Someone from the team will contact you about an interview with a person. You can still take the AI interview now if you'd like.",
+        "already": "You've asked for an interview with a person. Someone from the team will contact you. You can still take the AI interview now if you'd like.",
+        "failed": "Your request didn't go through. Please try again."
       }
     },
     "brief": {
@@ -3075,7 +3090,8 @@
         "scorecard_review": "A scorecard to review",
         "rejection_review": "A rejection to confirm",
         "offer_review": "An offer to approve",
-        "calendar": "An interview to book"
+        "calendar": "An interview to book",
+        "human_interview": "A request for a person"
       },
       "done": "Done",
       "slaDefault": "Role default: {days, plural, one {# day} other {# days}}",
@@ -3337,6 +3353,8 @@
       "interviewer_brief_sent": "had their interviewer briefed",
       "interviewer_brief_skipped": "got no interviewer brief (no address on file)",
       "interview_failover": "had their interview fail over to another voice provider",
+      "human_interview_requested": "asked for an interview with a person instead of the AI",
+      "human_interview_resolved": "had their request for a person answered",
       "offer_sent": "was sent an offer",
       "comm_resent": "had a message resent",
       "interview_scheduled": "confirmed an interview slot",
@@ -4769,6 +4787,16 @@
         "doneUnknown": "Approved. Whether the email went out could not be confirmed here; check the Outbox.",
         "close": "Close"
       }
+    },
+    "humanInterview": {
+      "title": "{count, plural, one {# candidate asked} other {# candidates asked}} for a person",
+      "help": "These candidates asked, from their interview link, for an interview with a person instead of the AI. Arrange it as you normally would, then mark the request as answered. Their AI interview link stays open.",
+      "asked": "asked {date}",
+      "note": "In their words: “{note}”",
+      "noNote": "No note left.",
+      "resolve": "Mark as answered",
+      "resolving": "Saving…",
+      "resolveFailed": "The request could not be marked as answered."
     },
     "ledger": {
       "decide": "Decide",
@@ -8836,6 +8864,8 @@
         "interviewer_brief_sent": "Interviewer briefed",
         "interviewer_brief_skipped": "Interviewer brief skipped (no email)",
         "interview_failover": "Interview failed over to another provider",
+        "human_interview_requested": "Candidate asked for a person",
+        "human_interview_resolved": "Request for a person answered",
         "comm_resent": "Message resent",
         "rejection_comms_failed": "Rejection email failed",
         "offer_comms_failed": "Offer email failed",
@@ -16759,7 +16789,8 @@
       "scorecard_review": "{count, plural, one {# scorecard} other {# scorecards}}",
       "rejection_review": "{count, plural, one {# rejection to confirm} other {# rejections to confirm}}",
       "offer_review": "{count, plural, one {# drafted offer} other {# drafted offers}}",
-      "calendar": "{count, plural, one {# interview slot} other {# interview slots}}"
+      "calendar": "{count, plural, one {# interview slot} other {# interview slots}}",
+      "human_interview": "{count, plural, one {# request for a person} other {# requests for a person}}"
     },
     "needsHand": "needs you, start here",
     "motionHand": "in motion today",

@@ -1239,6 +1239,7 @@
     "body": "K asistenci při screeningu a pohovorech používáme AI a posuzujeme vaše <highlight>dovednosti, zkušenosti a vhodnost</highlight> pro danou pozici. Odpověď „ne“ u požadavku, který pozice výslovně stanoví, přihlášku sama o sobě neukončí: čeká na člověka a zamítne ji teprve jeho potvrzení. Poté se dozvíte, o který požadavek šlo, a můžete požádat, aby rozhodnutí posoudil člověk. Každé zamítnutí je na člověku: žádné nastavení toto rozhodnutí stroji nesvěří. Každou nabídku schvaluje člověk a žádné nastavení pracovního prostoru nemůže rozhodnutí o screeningu ani o nabídce svěřit stroji. Kdykoli můžete požádat o přezkoumání člověkem.",
     "dataConsent": "Odesláním souhlasíte, že můžeme zpracovávat vaše osobní údaje pro tuto pozici po dobu až {months, plural, one {# měsíc} few {# měsíce} other {# měsíců}}. Své údaje můžete kdykoli zkontrolovat nebo požádat o jejich výmaz přes odkaz v našich zprávách.",
     "interviewData": "K tomuto pohovoru: recruiter si může přečíst váš přepis a hodnocení od AI po dobu až {months, plural, one {# měsíc} few {# měsíce} other {# měsíců}}. Poté mu vaše slova zůstanou skrytá. O výmaz svých údajů požádáte přes odkaz „Vaše údaje“ na konci kterékoli naší zprávy. O posouzení rozhodnutí člověkem požádáte {hasContact, select, yes {na adrese {contact}.} other {u náborového týmu, u kterého jste se hlásili.}}",
+    "relayProcessing": "Jak tento hovor probíhá: pohovor vede AI. Vaše mluvené odpovědi se přepisují na vlastním serveru organizace. Váš prohlížeč může pro živé titulky použít svou vlastní službu rozpoznávání řeči, a když server odpověď přepsat nedokáže, uloží se právě tento titulek. Otázky a odpovědi tazatele píše služba AI. Rozhovor čte člověk a případné rozhodnutí dělá on.",
     "regimeNote": "Posuzováno podle {framework}; vaše osobní údaje zpracováváme podle {dataLaw}."
   },
   "errors": {
@@ -1285,6 +1286,7 @@
     "INTERVIEW_KIT_FAILED": "Nepodařilo se načíst ani uložit sadu otázek k pohovoru pro tuto pozici. Zkuste to prosím znovu.",
     "INTERVIEW_DIRECTOR_FAILED": "Průběh pohovoru se nepodařilo uložit. Hovor pokračuje.",
     "INTERVIEW_RECORDING_FAILED": "Zvuk pohovoru se nepodařilo uložit. Na samotný pohovor to nemá vliv.",
+    "INTERVIEW_REQUEST_HUMAN_FAILED": "Žádost se nepodařilo odeslat. Zkuste to prosím znovu.",
     "INTERVIEW_RECORDING_NOT_OFFERED": "Tento pohovor se nenahrává.",
     "INTERVIEW_RECORDING_CLOSED": "Tento pohovor už zvuk nepřijímá.",
     "INTERVIEW_RECORDING_TYPE_UNSUPPORTED": "Tento zvukový formát nelze uložit.",
@@ -1394,6 +1396,7 @@
     "PIPELINE_DECISION_NOT_SEALED": "Toto rozhodnutí se nepodařilo zaznamenat, a proto nebylo provedeno. Nic se nezměnilo a nic nebylo odesláno. Zkuste to za chvíli znovu.",
     "PIPELINE_ENTRY_HIRED": "Tento kandidát už byl přijat, takže ho nelze zamítnout. Nic se nezměnilo.",
     "PIPELINE_NO_QUEUED_ADVANCE": "Tento kandidát nemá žádný čekající posun, který by šlo ponechat na místě, takže se nic nezměnilo. Možná už bylo rozhodnuto.",
+    "PIPELINE_NO_HUMAN_INTERVIEW_REQUEST": "Tento kandidát nemá otevřenou žádost o pohovor s člověkem, nic se tedy nezměnilo. Možná už byla vyřízena.",
     "PIPELINE_ACTION_UNKNOWN": "Tuto akci tato nástěnka nepodporuje.",
     "PIPELINE_GITHUB_EVIDENCE_INVALID": "Tato data z GitHubu nemají očekávaný tvar.",
     "PIPELINE_ADD_REASONS_INVALID": "Důvody přiložené k tomuto přidání nemají očekávaný tvar.",
@@ -2582,6 +2585,18 @@
           "voiceUnsupported": "Tento prohlížeč neumí nahrát mluvenou odpověď, odpovědi tedy můžete psát.",
           "voiceNotTranscribed": "Mluvené odpovědi se na tomto serveru nedaří přepsat, napište je prosím."
         }
+      },
+      "requestHuman": {
+        "intro": "Chcete raději mluvit s člověkem? Můžete požádat o pohovor s někým z týmu. Tento odkaz zůstává platný, takže pohovor s AI můžete absolvovat i tak.",
+        "button": "Požádat o člověka",
+        "noteLabel": "Chcete nám něco sdělit? (nepovinné)",
+        "notePlaceholder": "Například termín, který vám vyhovuje, nebo proč dáváte přednost člověku.",
+        "send": "Odeslat žádost",
+        "sending": "Odesíláme…",
+        "cancel": "Zrušit",
+        "sent": "Vaše žádost je odeslaná. Někdo z týmu se vám ozve kvůli pohovoru s člověkem. Pohovor s AI můžete i tak absolvovat hned teď.",
+        "already": "O pohovor s člověkem jste už požádali. Někdo z týmu se vám ozve. Pohovor s AI můžete i tak absolvovat hned teď.",
+        "failed": "Žádost se nepodařilo odeslat. Zkuste to prosím znovu."
       }
     },
     "brief": {
@@ -3075,7 +3090,8 @@
         "scorecard_review": "Hodnoticí karta ke kontrole",
         "rejection_review": "Zamítnutí k potvrzení",
         "offer_review": "Nabídka ke schválení",
-        "calendar": "Pohovor k naplánování"
+        "calendar": "Pohovor k naplánování",
+        "human_interview": "Žádost o člověka"
       },
       "done": "Hotovo",
       "slaDefault": "Výchozí pro roli: {days, plural, one {# den} few {# dny} other {# dní}}",
@@ -3337,6 +3353,8 @@
       "interviewer_brief_sent": "byl/a shrnut/a v podkladech pro tazatele",
       "interviewer_brief_skipped": "nemá odeslané podklady pro tazatele (chybí adresa)",
       "interview_failover": "měl/a pohovor přepnutý na jiného hlasového poskytovatele",
+      "human_interview_requested": "požádal/a o pohovor s člověkem místo AI",
+      "human_interview_resolved": "má vyřízenou žádost o člověka",
       "offer_sent": "dostal/a nabídku",
       "comm_resent": "dostal/a zprávu znovu",
       "interview_scheduled": "potvrdil/a termín pohovoru",
@@ -4769,6 +4787,16 @@
         "doneUnknown": "Schváleno. Zda e-mail odešel, se tu nepodařilo ověřit. Podívejte se do Outboxu.",
         "close": "Zavřít"
       }
+    },
+    "humanInterview": {
+      "title": "O člověka {count, plural, one {požádal # kandidát} few {požádali # kandidáti} many {požádalo # kandidáta} other {požádalo # kandidátů}}",
+      "help": "Tito kandidáti ze svého odkazu na pohovor požádali o pohovor s člověkem místo AI. Domluvte ho jako obvykle a pak žádost označte jako vyřízenou. Jejich odkaz na pohovor s AI zůstává platný.",
+      "asked": "požádal/a {date}",
+      "note": "Jejich slovy: „{note}“",
+      "noNote": "Bez poznámky.",
+      "resolve": "Označit jako vyřízené",
+      "resolving": "Ukládáme…",
+      "resolveFailed": "Žádost se nepodařilo označit jako vyřízenou."
     },
     "ledger": {
       "decide": "Rozhodnout",
@@ -8836,6 +8864,8 @@
         "interviewer_brief_sent": "Tazatel informován",
         "interviewer_brief_skipped": "Podklad pro tazatele přeskočen (chybí e-mail)",
         "interview_failover": "Pohovor přepnut na jiného poskytovatele",
+        "human_interview_requested": "Kandidát požádal o člověka",
+        "human_interview_resolved": "Žádost o člověka vyřízena",
         "comm_resent": "Zpráva odeslána znovu",
         "rejection_comms_failed": "E-mail o zamítnutí selhal",
         "offer_comms_failed": "E-mail s nabídkou selhal",
@@ -16759,7 +16789,8 @@
       "scorecard_review": "{count, plural, one {# hodnoticí karta} few {# hodnoticí karty} other {# hodnoticích karet}}",
       "rejection_review": "{count, plural, one {# zamítnutí k potvrzení} few {# zamítnutí k potvrzení} other {# zamítnutí k potvrzení}}",
       "offer_review": "{count, plural, one {# připravená nabídka} few {# připravené nabídky} other {# připravených nabídek}}",
-      "calendar": "{count, plural, one {# termín pohovoru} few {# termíny pohovorů} other {# termínů pohovorů}}"
+      "calendar": "{count, plural, one {# termín pohovoru} few {# termíny pohovorů} other {# termínů pohovorů}}",
+      "human_interview": "{count, plural, one {# žádost o člověka} few {# žádosti o člověka} many {# žádosti o člověka} other {# žádostí o člověka}}"
     },
     "needsHand": "čeká na vás, začněte tady",
     "motionHand": "dnes v pohybu",

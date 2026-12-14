@@ -127,6 +127,9 @@ export const PUBLIC_API_EXACT: ReadonlySet<string> = new Set([
   // fallback. Token-authed exactly like /director; neither has a recruiter sibling below it.
   "/api/interview/turn",
   "/api/interview/speak",
+  // The candidate's "I'd rather talk to a person" (spark free-interview-link, WP3), for
+  // EVERY provider. Token-authed like its siblings; no recruiter sibling below it.
+  "/api/interview/request-human",
   // The relay's asynchronous delivery-receipt callback (bounce/complaint/drop), same
   // rationale as /api/billing/webhook and /api/devcase/inbound: a MACHINE posts here,
   // never a browser with a session cookie, so the operator gate would 401 it before its

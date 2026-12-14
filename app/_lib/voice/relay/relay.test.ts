@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { relayEngineStatus, scriptedEngineRequested, scriptedTurnLLM } from "./relay-llm.ts";
 import { relayCliArgs } from "./cli-pool.ts";
 import { claudeChildEnv } from "../../interview-sim/providers.ts";
-import { transcribeRelayClip } from "./relay-transcribe.ts";
+import { relayWhisperReady, transcribeRelayClip } from "./relay-transcribe.ts";
 import { RelayVoiceAdapter } from "./adapter.ts";
 import { recallRelayBrief } from "./relay-brief-cache.ts";
 import { isSelfHostedProvider } from "../self-hosted.ts";
@@ -94,7 +94,7 @@ test("STT hybrid: whisper is authoritative; a failure falls back to the browser 
 });
 
 test("the adapter: enabled explicitly, vetoed in production, connect remembers the brief and answers the relay payload", async () => {
-  const a = new RelayVoiceAdapter();
+  const a = new RelayVoiceAdapter(async () => true);
   withEnv({ KP_VOICE_RELAY: undefined, KP_RELAY_ENGINE: "scripted", NODE_ENV: "development" }, () => {
     assert.equal(a.available(), false);
     assert.equal(a.unavailableReason(), "relay_disabled");
@@ -112,7 +112,7 @@ test("the adapter: enabled explicitly, vetoed in production, connect remembers t
     assert.equal(a.unavailableReason(), "offline_policy");
   });
   const connect = await a.connect({ instructions: "PRIVATE brief", language: "cs-CZ", sessionToken: "tok-relay-1", tools: [{ name: "end_interview", description: "", parameters: {} }] });
-  assert.deepEqual(connect, { provider: "relay", languages: ["cs"], ttsFallback: ["cs", "en"] });
+  assert.deepEqual(connect, { provider: "relay", languages: ["cs"], ttsFallback: ["cs", "en"], stt: true });
   assert.doesNotMatch(JSON.stringify(connect), /PRIVATE/, "the brief never rides to the browser");
   assert.deepEqual(recallRelayBrief("tok-relay-1"), { instructions: "PRIVATE brief", directed: true });
 });
@@ -132,4 +132,17 @@ test("the scripted engine is stateless: the line follows the candidate answers i
   assert.equal(await ask(0), "first");
   assert.equal(await ask(1), "second");
   assert.match(await ask(2), /end_interview[\s\S]*bye$/);
+});
+
+// WP3: connect.stt is a PROBE of the on-device engine — ready only when an allowed
+// provider reports "ready"; absent, broken, disallowed or a throwing probe all read false.
+test("connect.stt: whisper readiness is probed, never transcribed, and any doubt reads false", async () => {
+  const st = (state: string, allowed = true) => ({ status: async () => [{ allowed, probe: { state } }] }) as never;
+  assert.equal(await relayWhisperReady(st("ready")), true);
+  assert.equal(await relayWhisperReady(st("absent")), false);
+  assert.equal(await relayWhisperReady(st("broken")), false);
+  assert.equal(await relayWhisperReady(st("ready", false)), false);
+  assert.equal(await relayWhisperReady({ status: async () => { throw new Error("readdir failed"); } } as never), false);
+  const none = await new RelayVoiceAdapter(async () => false).connect({ instructions: "x", language: "en", sessionToken: "tok-relay-stt" });
+  assert.deepEqual(none, { provider: "relay", languages: ["en"], ttsFallback: ["cs", "en"], stt: false });
 });

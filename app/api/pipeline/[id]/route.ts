@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendEntryNoteFromBody, MAX_NOTES_LENGTH } from "@/app/_lib/db/entry-notes";
-import { clearIntakeDegraded, getPipelineEntry, newestDecisionIsAutoRejection, reinstatePipelineEntry, setEntryGithubEvidence, setEntryNotes } from "@/app/_lib/db/pipeline";
+import {
+  clearIntakeDegraded,
+  getPipelineEntry,
+  newestDecisionIsAutoRejection,
+  recordAutomationEvent,
+  reinstatePipelineEntry,
+  setApproval,
+  setEntryGithubEvidence,
+  setEntryNotes,
+} from "@/app/_lib/db/pipeline";
 import { coerceGithubEvidenceSummary } from "@/app/_lib/github-summary";
 import { listDecisionRecordsForRefs, sealDecisionSafe } from "@/app/_lib/decision-record-store";
 import { sealedMatchVerdictOf, type SealedMatchVerdict } from "@/app/_lib/decision-attribution";
@@ -232,6 +241,23 @@ export const POST = withWorkspace(async (ws: string, request: NextRequest, conte
         return jsonRefusal("PIPELINE_INTAKE_NOT_DEGRADED", 404);
       }
       return NextResponse.json({ entry: cleared });
+    }
+
+    // The candidate asked, from their interview link, for an interview with a PERSON
+    // (WP3 free-interview-link; /api/interview/request-human). A person has arranged it or
+    // answered it: the `human_interview` gate clears (CAS on that kind, so a gate someone
+    // raised since is never cleared by a stale card), the entry stays where it is, and
+    // the answer goes on the timeline under the session's human. Not a decision about the
+    // candidate, so nothing is sealed and no letter goes.
+    if (action === "resolve_human_interview") {
+      const live = getPipelineEntry(id, ws);
+      if (!live) return jsonRefusal("PIPELINE_ENTRY_NOT_FOUND", 404);
+      if (live.approvalKind !== "human_interview") return jsonRefusal("PIPELINE_NO_HUMAN_INTERVIEW_REQUEST", 409);
+      if (!setApproval(id, null, "", ws, { expectedApprovalKind: "human_interview" })) {
+        return jsonRefusal("PIPELINE_NO_HUMAN_INTERVIEW_REQUEST", 409);
+      }
+      recordAutomationEvent(id, "human_interview_resolved", undefined, ws, await humanActor());
+      return NextResponse.json({ entry: getPipelineEntry(id, ws) });
     }
 
     if (!rateLimit(`pipeline-entry-move:${clientIpFrom(request.headers)}`, MOVE_RATE_LIMIT)) {

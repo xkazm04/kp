@@ -98,6 +98,9 @@ export type RelayCallOptions = {
   /** The session language (connect.languages[0]). */
   language: string;
   ttsFallback: readonly RelayTtsLanguage[];
+  /** connect.stt: whether the server can transcribe a spoken answer (whisper ready).
+   *  Omitted = assumed yes (an older server), and the empty-turn fallback still applies. */
+  stt?: boolean;
   onView: (view: RelayView) => void;
   /** A turn of record: the candidate's STORED words, or the interviewer's line. */
   onTurn: (role: "candidate" | "interviewer", text: string) => void;
@@ -140,6 +143,13 @@ type PendingTurn = {
   draftText?: string;
   typedText?: string;
 };
+
+/** WP3: a spoken answer would reach nobody — the server cannot transcribe it (connect
+ *  said `stt: false`) AND this browser cannot caption it — so the call starts typed, with
+ *  the `voiceNotTranscribed` notice on turn one, instead of after two empty turns. */
+export function relayVoiceUntranscribable(stt: boolean | undefined, captionAvailable: boolean): boolean {
+  return stt === false && !captionAvailable;
+}
 
 export function createRelayCall(opts: RelayCallOptions): RelayCall {
   const handle = {};
@@ -388,6 +398,8 @@ export function createRelayCall(opts: RelayCallOptions): RelayCall {
             opts.onMicStream?.(m.stream);
             caption = await createRelayCaption(opts.language);
             set({ captionAvailable: caption !== null });
+            // Decided before the first floor (giveFloor awaits micReady).
+            if (relayVoiceUntranscribable(opts.stt, caption !== null)) fallBackToTyping("voiceNotTranscribed");
           })
           .catch((err: unknown) => {
             console.warn(

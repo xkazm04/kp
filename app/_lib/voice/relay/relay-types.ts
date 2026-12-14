@@ -126,4 +126,8 @@ export type RelayConnect = {
   languages: string[];
   /** Languages /api/interview/speak can synthesize when the browser has no voice. */
   ttsFallback: RelayTtsLanguage[];
+  /** Whether this server can transcribe a spoken answer on-device (whisper.cpp ready;
+   *  a probe at connect, never a spawn). False + no browser caption = the client starts
+   *  the call in typed mode instead of finding out after empty turns (WP3). */
+  stt: boolean;
 };

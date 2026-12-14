@@ -151,6 +151,9 @@ export const STORE_ERRORS = {
    *  reached by the CANDIDATE's browser mid-call, where a failure must never interrupt
    *  or alter the interview — it is logged here and the call goes on. */
   INTERVIEW_RECORDING_FAILED: "Could not save the interview audio. The interview itself is unaffected.",
+  /** The candidate's "talk to a person" request (/api/interview/request-human) could not
+   *  be stored. The AI interview link is unaffected. */
+  INTERVIEW_REQUEST_HUMAN_FAILED: "Could not send your request. Please try again.",
   // Pipeline board routes (idea-66f52a3a): all sit directly on better-sqlite3.
   PIPELINE_LIST_FAILED: "Could not load the pipeline. Please try again.",
   STAGE_IMPACT_FAILED: "Could not check who is on each pipeline step. Please try again.",

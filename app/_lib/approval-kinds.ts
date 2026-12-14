@@ -13,6 +13,13 @@ export const APPROVAL_KINDS = [
   "rejection_review",
   "offer_review",
   "calendar",
+  // The CANDIDATE asked, from their interview link, for an interview with a person
+  // instead of the AI (spark free-interview-link WP3; EU AI Act Art. 50 + the human
+  // option candidates ask for). Raised by /api/interview/request-human ONLY when no other
+  // gate is pending (it never overwrites one); resolved by the entry action
+  // `resolve_human_interview` (a person has arranged it, or answered it) — it never
+  // advances or rejects the candidate, and the AI link stays valid meanwhile.
+  "human_interview",
 ] as const;
 
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
@@ -64,4 +71,33 @@ export const ADVANCE_DECLINED_DETAIL = "advance_declined";
  *  unrecognized kind so a typo can't masquerade as a real gate. */
 export function needsHumanDecision(kind: string | null | undefined): boolean {
   return isApprovalKind(kind);
+}
+
+// The candidate's request for a person (kind `human_interview`). The payload rides
+// `approval_detail` like the knockout hold's: the candidate's own words (optional, capped)
+// and when they asked. It carries NO recommendation: nothing is proposed, a person is asked.
+// The note is the candidate's personal data — anonymizeEntry (db/pipeline.ts) clears the
+// detail of this kind on erasure.
+export const HUMAN_INTERVIEW_NOTE_MAX = 500;
+
+export type HumanInterviewRequest = { note: string | null; requestedAt: string };
+
+export function humanInterviewDetail(input: { note?: string | null; requestedAt: string }): string {
+  const note = typeof input.note === "string" ? input.note.trim().slice(0, HUMAN_INTERVIEW_NOTE_MAX) : "";
+  return JSON.stringify({ humanInterview: { note: note || null, requestedAt: input.requestedAt } });
+}
+
+/** The request an approval carries, or null (any other approval, or an unparseable
+ *  payload — an erased entry's detail reads as a request with no note). Pure, client-safe. */
+export function parseHumanInterviewRequest(approvalKind: string | null | undefined, approvalDetail: string | null | undefined): HumanInterviewRequest | null {
+  if (approvalKind !== "human_interview") return null;
+  try {
+    const mark = approvalDetail ? (JSON.parse(approvalDetail) as { humanInterview?: { note?: unknown; requestedAt?: unknown } } | null)?.humanInterview : null;
+    return {
+      note: typeof mark?.note === "string" && mark.note.trim() ? mark.note.slice(0, HUMAN_INTERVIEW_NOTE_MAX) : null,
+      requestedAt: typeof mark?.requestedAt === "string" ? mark.requestedAt : "",
+    };
+  } catch {
+    return { note: null, requestedAt: "" };
+  }
 }

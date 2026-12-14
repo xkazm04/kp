@@ -44,6 +44,9 @@ export const ENTRY_ACTIONS = {
   reject: WRITE,
   // A person keeps a queued policy advance where it is (Q2): same seat as accept/reject.
   decline_advance: WRITE,
+  // A person answered the candidate's request for an interview with a person (WP3
+  // free-interview-link): the `human_interview` gate clears, nothing moves.
+  resolve_human_interview: WRITE,
   approve_event: WRITE,
   draft_offer: WRITE,
 } as const satisfies Record<string, EntryActionSpec>;

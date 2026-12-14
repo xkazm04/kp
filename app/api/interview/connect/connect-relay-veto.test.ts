@@ -80,7 +80,11 @@ test("enabled (scripted engine, dev): the connect answers the relay payload and 
   assert.equal(res.status, 200);
   const body = (await res.json()) as { provider: string; connect: unknown; agentPrompt: unknown; attempt: number };
   assert.equal(body.provider, "relay");
-  assert.deepEqual(body.connect, { provider: "relay", languages: ["cs"], ttsFallback: ["cs", "en"] });
+  // `stt` (WP3) is this machine's whisper readiness — a probe, so its VALUE depends on the
+  // host; its presence and type do not.
+  const { stt, ...relay } = body.connect as { stt?: unknown };
+  assert.equal(typeof stt, "boolean", "connect says whether this server can transcribe speech");
+  assert.deepEqual(relay, { provider: "relay", languages: ["cs"], ttsFallback: ["cs", "en"] });
   assert.equal(body.agentPrompt, null);
   assert.equal(body.attempt, 1);
   assert.doesNotMatch(JSON.stringify(body), /PRIVATE-BRIEF/);

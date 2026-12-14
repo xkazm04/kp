@@ -875,6 +875,7 @@ export function ensureDb(): Database.Database {
       last_activity_at TEXT,
       -- The interview_kits version this link was minted from; NULL when the job has none.
       kit_id TEXT,
+      human_requested_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT
     );
@@ -2525,6 +2526,7 @@ export function ensureDb(): Database.Database {
     // link will be asked — candidates in one round stay comparable. NULL on every link
     // minted before kits existed, and on every job that has no kit.
     "ALTER TABLE interview_sessions ADD COLUMN kit_id TEXT",
+    "ALTER TABLE interview_sessions ADD COLUMN human_requested_at TEXT",
     // The candidate's own opt-out timestamp on an outreach_state row that predates it.
     // It has to live in THIS loop rather than the one beside the pipeline_entries
     // ALTERs: outreach_state is CREATEd further down the file, and migrateExec re-throws

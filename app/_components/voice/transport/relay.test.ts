@@ -5,7 +5,7 @@
 // clientTurnId, the empty refusal, the coded stop, and endCall.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRelayCall, type RelayView } from "./relay.ts";
+import { createRelayCall, relayVoiceUntranscribable, type RelayView } from "./relay.ts";
 
 type Sent = { url: string; fields: Record<string, string> };
 
@@ -193,4 +193,14 @@ test("the transport contract: immediate finalize, sampled levels, no client dire
   } finally {
     h.restore();
   }
+});
+
+// WP3: connect.stt. A server with no local whisper and a browser with no caption means a
+// spoken answer reaches nobody — the call must start typed (voiceNotTranscribed on turn
+// one), not discover it after two empty turns. Any other combination keeps voice.
+test("stt:false with no caption starts typed; whisper OR a caption keeps voice; an older server is assumed able", () => {
+  assert.equal(relayVoiceUntranscribable(false, false), true);
+  assert.equal(relayVoiceUntranscribable(false, true), false, "the browser caption is stored (fidelity browser)");
+  assert.equal(relayVoiceUntranscribable(true, false), false, "whisper transcribes the clip");
+  assert.equal(relayVoiceUntranscribable(undefined, false), false, "no stt field = an older server: assume it can");
 });

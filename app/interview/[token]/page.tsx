@@ -164,6 +164,7 @@ export default async function InterviewPortalPage({ params }: { params: Promise<
         reviewContact={compliance.reviewContact}
         recordingOffered={offers.recording && recordingOffer(session.workspaceId)}
         statusHref={statusHref}
+        humanRequest={rehearsal ? null : { requested: Boolean(session.humanRequestedAt) }}
       />
     </main>
   );

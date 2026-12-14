@@ -788,6 +788,21 @@ const ROUTES: RouteSpec[] = [
     servedBefore: 'jsonRefusal("INTERVIEW_NOT_LIVE", 409)',
   },
   {
+    // ADDED with the route (spark free-interview-link, WP3). The candidate's request for
+    // an interview with a person: a public token door that writes the session stamp, an
+    // approval and a timeline event. Per TOKEN like its interview siblings (the link is
+    // the credential). 10/10min: a person asks once — and the second ask is idempotent.
+    rel: "./interview/request-human/route.ts",
+    key: "`interview-request-human:${token}`",
+    limit: 10,
+    optsSrc: "REQUEST_HUMAN_RATE_LIMIT",
+    optsDef: "const REQUEST_HUMAN_RATE_LIMIT = { limit: 10, windowMs: 10 * 60_000 };",
+    refusalCode: "TOO_MANY_REQUESTS",
+    expensive: "markInterviewHumanRequested(",
+    // The lifecycle refusals keep their semantics ahead of the budget.
+    servedBefore: 'jsonRefusal("INTERVIEW_LINK_EXPIRED", 409)',
+  },
+  {
     // ADDED with the route (spark ai-interview-parity, WP3). The candidate's own
     // "delete my interview recording" door, on the PUBLIC status token. Same posture as
     // its /data and /stop cousins and for the same reason: an anonymous, token-authed

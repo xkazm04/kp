@@ -105,6 +105,12 @@ export const DECISION_META: Record<string, DecisionMeta> = {
   // The live call fell back to the other voice provider (interview/connect). A SYSTEM
   // transition the recruiter should see beside the session, not a delivery.
   interview_failover: { auto: true, tone: "text-amber-600" },
+  // The CANDIDATE asked, from their interview link, for an interview with a person
+  // (/api/interview/request-human, WP3 free-interview-link). A person's act, like
+  // outreach_opted_out — never AUTO. Amber: someone owes them an answer.
+  human_interview_requested: { auto: false, tone: "text-amber-600" },
+  // A person answered that request (pipeline door resolve_human_interview).
+  human_interview_resolved: { auto: false, tone: "text-moss" },
   // The offer-deadline nudge the sweep dispatches (comms-dispatch.ts:588). A live writer
   // that reached the log as NEZNÁMÉ and counted in no rollup — including `commsDelivered`,
   // even though it is a real message to a real candidate (see COMM_SENT_KINDS below).

@@ -44,6 +44,7 @@ const PUBLIC_SURFACE: Record<string, string> = {
   "/api/interview/connect": "candidate AI interview connection (token surface)",
   "/api/interview/director": "candidate AI interview director turn (token surface)",
   "/api/interview/recording": "candidate AI interview recording upload (token surface)",
+  "/api/interview/request-human": "candidate asks for an interview with a person instead of the AI (token surface)",
   "/api/interview/speak": "candidate relay interview Piper speech fallback (token surface)",
   "/api/interview/turn": "candidate relay interview turn: transcribe + interviewer reply (token surface)",
   "/api/invite/[token]": "team invite acceptance; the invite token is the credential",

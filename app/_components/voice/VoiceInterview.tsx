@@ -84,6 +84,7 @@ import { presenceState } from "./presence-state";
 import { closingBegun, useDirector } from "./useDirector";
 import { useCallObservations } from "./useCallObservations";
 import { RecordingConsent, RecordingIndicator } from "./RecordingConsent";
+import { RequestHumanButton, useHumanRequest } from "./RequestHumanButton";
 import { useInterviewRecording } from "./useInterviewRecording";
 import type {
   CandidateAgendaView,
@@ -121,6 +122,10 @@ export type VoiceInterviewProps = {
   //    did not).
   recordingOffered?: boolean;
   statusHref?: string | null;
+  /** Spark free-interview-link WP3: the candidate may ask for an interview with a PERSON
+   *  instead (every provider). The portal passes it for a candidate link — `requested`
+   *  seeds the state from the session — and omits it for a rehearsal and the lab. */
+  humanRequest?: { requested: boolean } | null;
   /** Called whenever the director's agenda state moves, so the portal's sidebar can
    *  follow the interview. */
   onAgendaState?: (state: DirectorAgendaState) => void;
@@ -184,10 +189,14 @@ function VoiceInterviewInner({
   lockSettings,
   recordingOffered,
   statusHref,
+  humanRequest: humanRequestOffer,
   onAgendaState,
   onAgenda,
 }: VoiceInterviewProps) {
   const t = useTranslations("interview.voice");
+  // WP3: one request state for both mounts (pre-call and the relay turn panel).
+  const humanRequest = useHumanRequest(token, humanRequestOffer?.requested === true);
+  const humanRequestOffered = Boolean(token) && humanRequestOffer != null;
   // Resolve API failures from the machine `code`, never from the server's
   // English `error` — see app/_lib/use-error-message.ts.
   const errMsg = useErrorMessage();
@@ -1153,6 +1162,8 @@ function VoiceInterviewInner({
                 ? locale
                 : language,
           ttsFallback: Array.isArray(c.ttsFallback) ? c.ttsFallback : [],
+          // WP3: false = this server cannot transcribe speech (no local whisper).
+          stt: typeof c.stt === "boolean" ? c.stt : undefined,
           onView: (view) => {
             setRelayView(view);
             setThinking(view.state === "opening" || view.state === "thinking" || view.state === "retrying");
@@ -1498,6 +1509,10 @@ function VoiceInterviewInner({
             onChange={setRecordingConsent}
           />
 
+          {/* WP3: "I'd rather talk to a person" — every provider, before the call. In a
+              relay call it moves into the turn panel's controls row (below). */}
+          {humanRequestOffered && !(relayPanelShown && relayView) ? <RequestHumanButton request={humanRequest} /> : null}
+
           {/* Controls */}
           <div
             className="flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-paper/50 px-4 py-3"
@@ -1616,6 +1631,7 @@ function VoiceInterviewInner({
               onSubmitTyped={(text) => relayCallRef.current?.submitTyped(text) ?? false}
               onInputMode={(mode) => relayCallRef.current?.setInputMode(mode)}
               onRetry={() => relayCallRef.current?.retry()}
+              slot={humanRequestOffered ? <RequestHumanButton request={humanRequest} compact /> : null}
             />
           ) : null}
         </>

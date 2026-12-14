@@ -123,5 +123,8 @@ test("a queued policy advance round-trips and is told apart from every other app
   assert.equal(parsePolicyAdvance("screening_review", JSON.stringify({ recommendation: "advance" })), null, "an AI screening verdict carries no mark");
   assert.equal(parsePolicyAdvance("screening_review", "not json"), null);
   assert.equal(parsePolicyAdvance("screening_review", null), null);
-  assert.equal(APPROVAL_KINDS.length, 6, "no kind was added for it");
+  // 7 since WP3 free-interview-link added `human_interview` (the candidate asks for a
+  // person) — a different gate, not a policy advance; the advance still adds no kind.
+  assert.equal(APPROVAL_KINDS.length, 7, "no kind was added for it");
+  assert.ok(!(APPROVAL_KINDS as readonly string[]).some((k) => /advance/.test(k)), "a policy advance is a screening_review, never its own kind");
 });

@@ -1239,6 +1239,7 @@
     "body": "Wir setzen AI zur Unterstützung von Screening und Interviews ein und bewerten dabei Ihre <highlight>Fähigkeiten, Erfahrung und Eignung</highlight> für die Stelle. Wer eine Voraussetzung, die die Stelle ausdrücklich nennt, mit Nein beantwortet, dessen Bewerbung endet dadurch nicht von selbst: sie wird für einen Menschen zurückgehalten, und erst dessen Bestätigung lehnt sie ab. Danach erfahren Sie, um welche Voraussetzung es ging, und können eine Überprüfung durch einen Menschen verlangen. Jede Ablehnung trifft ein Mensch: keine Einstellung kann diese Entscheidung an die Maschine übergeben. Jedes Angebot gibt ein Mensch frei, und keine Einstellung eines Workspace kann eine Screening- oder Angebotsentscheidung an die Maschine übergeben. Sie können jederzeit eine Prüfung durch einen Menschen verlangen.",
     "dataConsent": "Mit dem Absenden stimmen Sie zu, dass wir Ihre personenbezogenen Daten für diese Stelle bis zu {months, plural, one {# Monat} other {# Monate}} verarbeiten dürfen. Sie können Ihre Daten jederzeit über den Link in unseren Nachrichten einsehen oder deren Löschung verlangen.",
     "interviewData": "Zu diesem Interview: Der/die Recruiter/in kann Ihr Transkript und die AI-Bewertung bis zu {months, plural, one {# Monat} other {# Monate}} lesen. Danach bleiben Ihre Worte verborgen. Um die Löschung Ihrer Daten zu verlangen, nutzen Sie den Link „Ihre Daten“ am Ende jeder unserer Nachrichten. Um eine Überprüfung durch eine Person zu verlangen, {hasContact, select, yes {schreiben Sie an {contact}.} other {wenden Sie sich an das Team, bei dem Sie sich beworben haben.}}",
+    "relayProcessing": "So funktioniert dieses Gespräch: Eine KI führt dieses Interview. Ihre gesprochenen Antworten werden auf dem eigenen Server der Organisation transkribiert. Ihr Browser kann für Live-Untertitel seinen eigenen Spracherkennungsdienst nutzen, und wenn der Server eine Antwort nicht transkribieren kann, wird dieser Untertitel gespeichert. Die Fragen und Antworten der Interviewer/in schreibt ein KI-Dienst. Ein Mensch liest das Gespräch und trifft jede Entscheidung.",
     "regimeNote": "Bewertet gemäß {framework}; Ihre personenbezogenen Daten werden gemäß {dataLaw} verarbeitet."
   },
   "errors": {
@@ -1285,6 +1286,7 @@
     "INTERVIEW_KIT_FAILED": "Der Interviewleitfaden für diese Stelle konnte nicht geladen oder gespeichert werden. Bitte versuchen Sie es erneut.",
     "INTERVIEW_DIRECTOR_FAILED": "Der Fortschritt des Interviews konnte nicht gespeichert werden. Das Gespräch läuft weiter.",
     "INTERVIEW_RECORDING_FAILED": "Das Interview-Audio konnte nicht gespeichert werden. Auf das Interview selbst hat das keine Auswirkung.",
+    "INTERVIEW_REQUEST_HUMAN_FAILED": "Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
     "INTERVIEW_RECORDING_NOT_OFFERED": "Dieses Interview wird nicht aufgezeichnet.",
     "INTERVIEW_RECORDING_CLOSED": "Dieses Interview nimmt kein Audio mehr an.",
     "INTERVIEW_RECORDING_TYPE_UNSUPPORTED": "Dieses Audioformat kann nicht gespeichert werden.",
@@ -1394,6 +1396,7 @@
     "PIPELINE_DECISION_NOT_SEALED": "Diese Entscheidung konnte nicht aufgezeichnet werden und wurde deshalb nicht ausgeführt. Nichts wurde geändert und nichts versendet. Versuchen Sie es in Kürze erneut.",
     "PIPELINE_ENTRY_HIRED": "Diese Person ist bereits eingestellt und kann daher nicht abgelehnt werden. Es wurde nichts geändert.",
     "PIPELINE_NO_QUEUED_ADVANCE": "Für diesen Eintrag gibt es keinen wartenden Vorschlag zum Weiterleiten, den man belassen könnte, daher wurde nichts geändert. Möglicherweise wurde bereits entschieden.",
+    "PIPELINE_NO_HUMAN_INTERVIEW_REQUEST": "Für diese/n Kandidat/in gibt es keine offene Anfrage nach einem Interview mit einem Menschen, daher hat sich nichts geändert. Vielleicht wurde sie bereits beantwortet.",
     "PIPELINE_ACTION_UNKNOWN": "Diese Aktion unterstützt dieses Board nicht.",
     "PIPELINE_GITHUB_EVIDENCE_INVALID": "Diese GitHub-Belege haben nicht die erwartete Form.",
     "PIPELINE_ADD_REASONS_INVALID": "Die dieser Aufnahme beigefügte Begründung hat nicht das erwartete Format.",
@@ -2582,6 +2585,18 @@
           "voiceUnsupported": "Dieser Browser kann keine gesprochene Antwort aufnehmen. Sie können Ihre Antworten stattdessen tippen.",
           "voiceNotTranscribed": "Gesprochene Antworten kommen auf diesem Server nicht an. Bitte tippen Sie sie stattdessen."
         }
+      },
+      "requestHuman": {
+        "intro": "Sprechen Sie lieber mit einem Menschen? Sie können stattdessen ein Interview mit jemandem aus dem Team anfragen. Dieser Link bleibt gültig, Sie können das KI-Interview also trotzdem führen.",
+        "button": "Stattdessen einen Menschen anfragen",
+        "noteLabel": "Möchten Sie uns etwas mitteilen? (optional)",
+        "notePlaceholder": "Zum Beispiel einen passenden Termin oder warum Sie einen Menschen bevorzugen.",
+        "send": "Anfrage senden",
+        "sending": "Wird gesendet…",
+        "cancel": "Abbrechen",
+        "sent": "Ihre Anfrage ist gesendet. Jemand aus dem Team meldet sich bei Ihnen wegen eines Interviews mit einem Menschen. Sie können das KI-Interview trotzdem jetzt führen, wenn Sie möchten.",
+        "already": "Sie haben ein Interview mit einem Menschen angefragt. Jemand aus dem Team meldet sich bei Ihnen. Sie können das KI-Interview trotzdem jetzt führen, wenn Sie möchten.",
+        "failed": "Ihre Anfrage ist nicht angekommen. Bitte versuchen Sie es erneut."
       }
     },
     "brief": {
@@ -3075,7 +3090,8 @@
         "scorecard_review": "Eine Scorecard zu prüfen",
         "rejection_review": "Eine Ablehnung zu bestätigen",
         "offer_review": "Ein Angebot freizugeben",
-        "calendar": "Ein Interview zu buchen"
+        "calendar": "Ein Interview zu buchen",
+        "human_interview": "Eine Anfrage nach einem Menschen"
       },
       "done": "Fertig",
       "slaDefault": "Standard der Rolle: {days, plural, one {# Tag} other {# Tage}}",
@@ -3337,6 +3353,8 @@
       "interviewer_brief_sent": "wurde für den Interviewer aufbereitet",
       "interviewer_brief_skipped": "kein Interviewer-Briefing (keine Adresse hinterlegt)",
       "interview_failover": "wurde im Interview auf einen anderen Sprachanbieter umgeschaltet",
+      "human_interview_requested": "hat ein Interview mit einem Menschen statt der KI angefragt",
+      "human_interview_resolved": "hat eine Antwort auf die Anfrage nach einem Menschen erhalten",
       "offer_sent": "hat ein Angebot erhalten",
       "comm_resent": "hat eine Nachricht erneut erhalten",
       "interview_scheduled": "hat einen Interviewtermin bestätigt",
@@ -4769,6 +4787,16 @@
         "doneUnknown": "Freigegeben. Ob die E-Mail versendet wurde, ließ sich hier nicht bestätigen. Prüfen Sie den Postausgang.",
         "close": "Schließen"
       }
+    },
+    "humanInterview": {
+      "title": "{count, plural, one {# Kandidat/in möchte} other {# Kandidat/innen möchten}} einen Menschen",
+      "help": "Diese Kandidat/innen haben über ihren Interview-Link ein Interview mit einem Menschen statt mit der KI angefragt. Vereinbaren Sie es wie gewohnt und markieren Sie die Anfrage dann als beantwortet. Ihr KI-Interview-Link bleibt gültig.",
+      "asked": "angefragt am {date}",
+      "note": "In eigenen Worten: „{note}“",
+      "noNote": "Keine Notiz hinterlassen.",
+      "resolve": "Als beantwortet markieren",
+      "resolving": "Wird gespeichert…",
+      "resolveFailed": "Die Anfrage konnte nicht als beantwortet markiert werden."
     },
     "ledger": {
       "decide": "Entscheiden",
@@ -8836,6 +8864,8 @@
         "interviewer_brief_sent": "Interviewer gebrieft",
         "interviewer_brief_skipped": "Interviewer-Briefing übersprungen (keine E-Mail)",
         "interview_failover": "Interview auf anderen Anbieter umgeschaltet",
+        "human_interview_requested": "Kandidat/in fragt nach einem Menschen",
+        "human_interview_resolved": "Anfrage nach einem Menschen beantwortet",
         "comm_resent": "Nachricht erneut gesendet",
         "rejection_comms_failed": "Absage-E-Mail fehlgeschlagen",
         "offer_comms_failed": "Angebots-E-Mail fehlgeschlagen",
@@ -16759,7 +16789,8 @@
       "scorecard_review": "{count, plural, one {# Scorecard} other {# Scorecards}}",
       "rejection_review": "{count, plural, one {# zu bestätigende Ablehnung} other {# zu bestätigende Ablehnungen}}",
       "offer_review": "{count, plural, one {# entworfenes Angebot} other {# entworfene Angebote}}",
-      "calendar": "{count, plural, one {# Interviewtermin} other {# Interviewtermine}}"
+      "calendar": "{count, plural, one {# Interviewtermin} other {# Interviewtermine}}",
+      "human_interview": "{count, plural, one {# Anfrage nach einem Menschen} other {# Anfragen nach einem Menschen}}"
     },
     "needsHand": "wartet auf Sie, hier beginnen",
     "motionHand": "heute in Bewegung",

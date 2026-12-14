@@ -85,6 +85,7 @@ export function AiDisclosure({
   className = "",
   showDataConsent = false,
   interviewNote = false,
+  relayNote = false,
   regimeId,
   retentionMonths,
   reviewContact,
@@ -95,6 +96,11 @@ export function AiDisclosure({
    *  (`aiDisclosure.interviewData`). NOT `showDataConsent`: that one begins "By
    *  submitting…", the apply surfaces' consent, which a ticked interview checkbox is not. */
   interviewNote?: boolean;
+  /** The free RELAY provider's processing line (spark free-interview-link WP3): how THIS
+   *  call is processed — transcribed on the organisation's machine, captions possibly by
+   *  the browser's own speech service, replies written by an AI service, a person decides.
+   *  Only where the session's provider is relay. */
+  relayNote?: boolean;
   /** The active compliance regime for THIS surface's workspace, resolved
    *  server-side (`disclosureComplianceFor`). Its presence is the discriminator:
    *  supplied, the component never fetches. */
@@ -171,6 +177,7 @@ export function AiDisclosure({
         <p className="mt-2 text-meta text-steel">{t("dataConsent", { months })}</p>
       ) : null}
       {interviewNote ? <p className="mt-2 text-meta text-steel">{t("interviewData", { months, ...reviewContactArgs(reviewContact) })}</p> : null}
+      {relayNote ? <p className="mt-2 text-meta text-steel">{t("relayProcessing")}</p> : null}
     </div>
   );
 }

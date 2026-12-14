@@ -11,6 +11,7 @@ import { DocketSurface } from "./docket/DocketSurface";
 import { DecisionsBanners } from "./DecisionsBanners";
 import { DecisionsReconsiderQueue } from "./DecisionsReconsiderQueue";
 import { DecisionsFeedbackLetters } from "./DecisionsFeedbackLetters";
+import { DecisionsHumanInterviewRequests } from "./DecisionsHumanInterviewRequests";
 import { DecisionsModals } from "./DecisionsModals";
 import { useDecisionsQueue } from "./useDecisionsQueue";
 import { useDecisionsCandidate } from "./useDecisionsCandidate";
@@ -118,6 +119,8 @@ export function DecisionsTab() {
         onArrivalLanded={load}
         extras={
           <>
+            {/* WP3 free-interview-link: candidates who asked for a person instead of the AI. */}
+            <DecisionsHumanInterviewRequests entries={pending.filter((e) => e.approvalKind === "human_interview")} onResolved={() => void load()} />
             <DecisionsReconsiderQueue
               reconsider={reconsider}
               reconsiderRef={reconsiderRef}
