@@ -7,6 +7,25 @@ brain for each spoken turn and adds a server-side director around it — see
 and the end of this document. Companion feature doc:
 [docs/features/intake/README.md](../features/intake/README.md).
 
+**Update 2026-12-14: the candidate interview now has a relay provider as well.** A
+third interview provider, `relay`, is free and opt-in
+([ADR 0033](decisions/0033-free-relay-interview-provider.md)). On it, our server writes
+every reply, as on this plane, while the ADR 0010 director keeps the agenda. It differs
+from the intake relay described here in three ways:
+- **No speech vendor is involved at all.** The intake relay uses OpenAI Realtime as its
+  STT, VAD and TTS transport. The interview relay transcribes with **KP's own**
+  whisper.cpp on the server (the browser's caption is a fallback, flagged
+  `fidelity: "browser"`). The browser speaks the reply with `speechSynthesis`, or KP's
+  Piper.
+- **It runs over HTTP turns, not a realtime session.** There is one
+  `POST /api/interview/turn` per turn, with no VAD stream and no barge-in.
+- **Its engine is the interviewer turn loop** shared with the simulator
+  (`app/_lib/interview-turn/turn-loop.ts`, tools-first plus director exchanges), not
+  `run_voice_turn`.
+
+The provider brain remains the interview's default. Details:
+[interviews README, "Relay provider (free)"](../features/interviews/README.md#relay-provider-free).
+
 ## The principle
 
 **A realtime voice provider is a speech transport, never the conversational
@@ -103,7 +122,10 @@ completion) runs 30–40 s — unusable at speech pace. So the work splits:
 
 ## Future work
 
-- The candidate voice interview is NOT being migrated here for now.
+- The candidate voice interview is NOT being migrated here for now. (Its free `relay`
+  provider, ADR 0033, is an opt-in tier beside the provider brain, not that migration.
+  Its measured warm typed turns, ~1.4–1.6 s p50, are still above the reopen bar
+  below.)
   [ADR 0010](decisions/0010-candidate-interview-keeps-provider-brain-plus-director.md)
   records why: this plane's fast thread runs in seconds per exchange (and
   proposes a filler past ~3 s, below), while a live candidate interview is held

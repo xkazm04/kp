@@ -30,7 +30,8 @@ export function voiceInterviewEnabled(env: Env = process.env): boolean {
 }
 
 /** `/api/interview/<name>` doors that start or serve a live session (and sub-paths). */
-const GATED_INTERVIEW_API = new Set(["connect", "create", "director", "simulate"]);
+// `turn` and `speak` are the relay provider's live doors (ADR 0033): hidden with the rest.
+const GATED_INTERVIEW_API = new Set(["connect", "create", "director", "simulate", "turn", "speak"]);
 /** `/api/intake/<id>/<name>` voice doors. */
 const GATED_INTAKE_VOICE = new Set(["voice-connect", "voice-turn", "voice-complete"]);
 

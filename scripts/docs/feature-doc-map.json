@@ -234,6 +234,7 @@
         "app/_components/voice/**",
         "app/features/tools/interview/**",
         "app/_lib/interview-sim/**",
+        "app/_lib/interview-turn/**",
         "scripts/interview-sim.ts",
         "scripts/interview-sim-verdict.ts",
         "scripts/interview-door.ts",
@@ -419,7 +420,10 @@
         "deploy/helm/kp/**",
         "scripts/deploy/**",
         "app/_lib/offline.ts",
-        ".env.example"
+        ".env.example",
+        "app/_lib/auth/public-host.ts",
+        "scripts/up.mjs",
+        "scripts/tunnel.mjs"
       ]
     },
     {

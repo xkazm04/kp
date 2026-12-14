@@ -5,7 +5,11 @@ tokenized link, talks to an AI interviewer in real time, and the transcript
 feeds scoring/scorecard and the pipeline. Two swappable realtime providers
 back the same UI and consent/telemetry pipeline: **OpenAI Realtime** and
 **ElevenLabs Agents** (which can also point at a self-hosted, no-per-minute
-voice service — see [Self-hosted voice](#self-hosted-voice)).
+voice service — see [Self-hosted voice](#self-hosted-voice)). A third,
+zero-cost provider, **`relay`**, is opt-in. It carries one turn at a time over
+HTTP, and KP itself transcribes and writes the replies — see
+[Relay provider (free)](#relay-provider-free) and
+[ADR 0033](../../architecture/decisions/0033-free-relay-interview-provider.md).
 
 ## Entry points
 
@@ -3514,20 +3518,23 @@ it is. `VOICE_PROVIDER_TRAITS` (`app/_lib/voice/provider-traits.ts`) holds one r
 id in `VOICE_PROVIDER_ORDER`; the id union, `coerceProviderId` and
 `voiceAvailability()` are all derived from the one literal list in `types.ts`.
 
-| Trait | `openai` | `elevenlabs` | Read by |
-| --- | --- | --- | --- |
-| `transport` | `webrtc` | `websocket` | `voicePreflightCode` (only a WebRTC provider needs `RTCPeerConnection`) |
-| `prompt` | `server` | `client-override` | `/connect`'s `resolveAgentPrompt` (a server-grounded provider gets no client prompt) |
-| `asrKeywords` | `false` | `true` | `/connect`'s per-job recognizer bias |
-| `relay` | `true` | `false` | `/api/intake/[id]/voice-connect` (`relayProvider`; its 503 names the first relay-capable provider and its missing env) |
-| `selfHostable` | `false` | `true` | `isSelfHostedProvider` (and so every money decision above) |
-| `modelIdentity` | `realtime-model` | `agent-id` | `voiceSessionModel` (ledger attribution) |
+| Trait | `openai` | `elevenlabs` | `relay` | Read by |
+| --- | --- | --- | --- | --- |
+| `transport` | `webrtc` | `websocket` | `http-turns` | `voicePreflightCode` (only a WebRTC provider needs `RTCPeerConnection`) |
+| `prompt` | `server` | `client-override` | `server` | `/connect`'s `resolveAgentPrompt` (a server-grounded provider gets no client prompt) |
+| `asrKeywords` | `false` | `true` | `false` | `/connect`'s per-job recognizer bias |
+| `relay` | `true` | `false` | `false` | `/api/intake/[id]/voice-connect` (`relayProvider`; its 503 names the first relay-capable provider and its missing env). This is OpenAI's transport-only mode and has **nothing to do with** the `relay` provider id |
+| `selfHostable` | `false` | `true` | `true` | `isSelfHostedProvider` (and so every money decision above) |
+| `servedLocally` | `false` | `false` | `true` | `isSelfHostedProvider`: a provider with no per-minute vendor at all, so it is free whatever the env says |
+| `failover` | `true` | `true` | `false` | `failoverOrder`: `false` means the provider is never failed over onto and never fails over to another provider |
+| `modelIdentity` | `realtime-model` | `agent-id` | `turn-engine` | `voiceSessionModel` (ledger attribution; `turn-engine` = `claude-cli[:KP_RELAY_MODEL]`) |
 
 `connectWithFailover` walks `failoverOrder(preferred, availability, isFree)`: every
 available alternate in canonical order, and — when the preferred provider is free
 (`isFree` defaults to `isSelfHostedProvider`) — only free ones. That money rule lives
-in the helper that fails over, not in its caller. If every provider throws, the
-preferred provider's error surfaces. The browser half of the same contract is
+in the helper that fails over, not in its caller. A provider whose `failover` trait is
+`false` (the relay) gets an empty order and is never offered as an alternate. If every
+provider throws, the preferred provider's error surfaces. The browser half of the same contract is
 `CallTransport`'s capabilities (`app/_components/voice/transport/call-transport.ts`):
 a `webrtc` provider is the engine whose transport finalizes `immediate`, a
 `websocket` one finalizes on `disconnect`. Adding a realtime provider is one id, one
@@ -3582,6 +3589,163 @@ names the provider new links actually use (`pickDefaultProvider` skips it silent
 The candidate-facing availability reads (`GET /api/interview/connect`, the intake
 voice-connect `GET`) stay env-level on purpose: a candidate page must never trigger a
 provider mint.
+
+## Relay provider (free)
+
+`/api/interview/turn` and `/api/interview/speak` are gated by `KP_VOICE_INTERVIEW` with the other
+live doors (`app/_lib/voice/enabled.ts`): with the switch off they answer as an unknown route.
+
+`relay` is the third interview provider and costs nothing to run. There is no realtime
+vendor. The candidate's browser sends **one turn at a time** to KP. KP transcribes the
+turn on its own machine, the ADR 0010 director runs the agenda, the clock and the
+coverage, and KP's own **interviewer engine** writes the reply, which the browser then
+speaks. [ADR 0033](../../architecture/decisions/0033-free-relay-interview-provider.md)
+explains why this was added and why the provider brain stays the default: measured warm
+typed turns take ~1.4–1.6 s p50, above ADR 0010's bar. To put the link on the internet
+from a desk install, see the "free interview link" recipe in
+[self-hosting.md](../../architecture/self-hosting.md) §2c.
+
+### Entry points
+
+- Candidate: the same `/interview/[token]` link. A session whose `provider` is `relay`
+  runs on the relay transport in the browser.
+- `POST /api/interview/turn` handles one turn: audio and/or text in, the interviewer's
+  words out (`app/api/interview/turn/route.ts`).
+- `POST /api/interview/speak` is the Piper speech fallback for Czech and English
+  (`app/api/interview/speak/route.ts`).
+- Wire contract, client-safe: `app/_lib/voice/relay/relay-types.ts`. The browser
+  transport imports exactly this module.
+
+Both doors are public token routes (`app/_lib/auth/public-routes.ts`). They are not
+wrapped in `withWorkspace`. Each has a per-token rate limit pinned in
+`app/api/rate-limit-contract.test.ts` and answers a projection.
+
+### Flow
+
+1. **`/connect`** is unchanged up to the provider: consent, agenda, and the directed
+   brief built server-side. The relay adapter mints nothing. It remembers the private
+   brief for the turns (`relay-brief-cache.ts`) and answers
+   `connect: { provider: "relay", languages, ttsFallback: ["cs","en"] }`. The brief never
+   reaches the browser.
+2. **Opening.** The browser posts a turn with `kind: "open"` (mode `text`, no text), and
+   the engine returns the interviewer's opening line.
+3. **Each answer.** The browser posts `mode: "voice"` (a 16 kHz mono WAV clip plus the
+   browser's live caption as `draftText`) or `mode: "text"` (`typedText`). KP:
+   - transcribes the clip with **whisper.cpp only** (`relay-transcribe.ts`,
+     `getLocalStt()`), with a 20 s cap. If whisper is missing, fails or times out, the
+     caption is stored instead. The clip is then **discarded** and is never stored;
+   - appends the candidate turn and rebuilds the whole interview from
+     `interview_events` (`relay-engine.ts`). There is no in-memory session state besides
+     caches;
+   - runs the shared turn loop (`app/_lib/interview-turn/turn-loop.ts`, the same one the
+     simulator runs). Tool lines are parsed out and become director exchanges
+     (`begin_topic`, `mark_topic_covered` with its quote check, …), the reply is
+     withheld on a refusal, and there are at most 2 continuations;
+   - writes the interviewer turn and answers
+     `{ candidateText, fidelity, say, endCall, clock }`.
+4. The browser replaces its caption with `candidateText`, speaks `say`, and listens again.
+   On `endCall` it posts `/api/interview/complete` as every provider does. `/complete`
+   also releases the warm engine process.
+
+**The interviewer engine** sits behind `InterviewTurnLLM` (`relay-llm.ts`). By default
+it is a **warm Claude CLI child** per live call (`cli-pool.ts`) in the generate stance:
+`--tools ""`, `--strict-mcp-config` with no config, `--disable-slash-commands`,
+`--setting-sources project` in an empty temp cwd, and `--no-session-persistence`. The
+system prompt comes from a 0600 file, and the env is stripped of
+`ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`. The pool kills idle children after 120 s and
+caps them at 4 (an LRU idle child is evicted, and a full pool falls back to a cold
+call). A child is reused only when it has seen exactly the DB's view minus the new
+message. Otherwise it is rebuilt from the DB. If the warm path fails, one cold
+`claude -p` call answers the turn. `KP_CLAUDE_CLI` overrides the binary and
+`KP_RELAY_MODEL` the model.
+
+**Concurrency.** One turn is in flight per session. An in-process lock and a DB claim
+enforce it: the candidate turn is appended in an IMMEDIATE transaction that refuses
+while another `clientTurnId`'s turn younger than 90 s is still unanswered, and the reply
+is written with a compare-and-swap on the attempt's top turn seq. Nothing awaits inside
+a transaction. A repeated `clientTurnId` answers the stored reply without calling the
+model again.
+
+### Wire contract
+
+| Door | Request | 200 answer | Refusals (beyond the interview token codes) |
+| --- | --- | --- | --- |
+| `POST /api/interview/turn` | multipart: `token`, `sessionId`, `attempt` (the one `/connect` answered), `clientTurnId` (`[A-Za-z0-9_-]{1,64}`), `mode` `voice`\|`text`, `kind?` `open`\|`answer`, `audio?` (16 kHz mono WAV ≤ 3 MB), `draftText?` / `typedText?` (≤ 2000 chars). Body cap 3 MB + 64 KB on the bytes read | `RelayTurnResponse` `{ candidateText, fidelity, say, endCall, clock }` | `INTERVIEW_TURN_BUSY` 409 (retry the same `clientTurnId`), `INTERVIEW_TURN_EMPTY` 400, `INTERVIEW_ENGINE_UNAVAILABLE` 503, `INTERVIEW_TURN_FAILED` 500 (safe to retry), `INTERVIEW_PROVIDER_INVALID` 400 (not a relay session), `INTERVIEW_CONSENT_REQUIRED` 403, `VOICE_REQUEST_INVALID` 400, `PAYLOAD_TOO_LARGE` 413, `TOO_MANY_REQUESTS` 429 (120 / 10 min per token) |
+| `POST /api/interview/speak` | JSON `{ token, text (≤ 300), language: "cs"\|"en" }`, body cap 8 KB | `audio/wav` bytes, `cache-control: no-store`, `x-tts-cache: hit\|miss` | `TTS_UNAVAILABLE` 503 (Piper not installed), `TTS_TEXT_TOO_LONG` 400, `TTS_FAILED`, `INTERVIEW_PROVIDER_INVALID` 400, `VOICE_REQUEST_INVALID` 400, `PAYLOAD_TOO_LARGE` 413, `TOO_MANY_REQUESTS` 429 (90 / 10 min per token; a cached replay is not charged) |
+
+Both doors serve only an `in_progress` relay session (`/turn` also needs the current
+attempt), and they answer the existing codes `INTERVIEW_LINK_NOT_FOUND`,
+`INTERVIEW_ALREADY_COMPLETED`, `INTERVIEW_LINK_INACTIVE` and `INTERVIEW_NOT_LIVE`.
+`/speak` is **Piper only** (`getPiperTts()`), so a token holder can never reach a metered
+cloud voice through it, whatever the operator's TTS preference is.
+
+### Fidelity of the transcript
+
+Each stored candidate turn carries `payload.relay.fidelity` on its `interview_events`
+row:
+
+| `fidelity` | The stored words came from |
+| --- | --- |
+| `whisper` | KP's own whisper.cpp transcription of the clip. This is the authoritative source |
+| `browser` | The browser's live caption (Web Speech), used because whisper was absent, failed or timed out. Depending on the browser, that caption may have been produced by the browser vendor's cloud |
+| `typed` | The candidate typed it (and every `open` turn) |
+
+Interviewer turns carry `payload.relay` `{ id, open?, endCall, ctx, dirIds }`. `ctx` is
+what the interviewer's view gained that turn: tool lines, results and director notes.
+It is recruiter-side only and is erased with the session's events. There is no new
+table, so `/complete`, the transcript of record, scoring, resume and erasure run
+unchanged.
+
+### Money
+
+`servedLocally: true` makes `isSelfHostedProvider("relay")` true whatever the env says.
+So `/connect` uses the free throttle (120 / 10 min), `/complete` debits no
+`interview_minutes`, the per-minute price is 0 (`VOICE_MINUTE_PRICES.relay`, price-book
+row), and the `llm_usage` row reads `provider: "relay"`,
+`model: "claude-cli[:KP_RELAY_MODEL]"`, cost 0.
+
+### Env
+
+| Var | Effect |
+| --- | --- |
+| `KP_VOICE_INTERVIEW=1` | The voice interview as a whole (`app/_lib/voice/enabled.ts`). Off, `/interview/<token>` and `/connect` 404, so no relay session can start |
+| `KP_VOICE_RELAY=1` | Turns the relay provider on (exactly `1`). Otherwise the adapter is unavailable and `/connect` answers `INTERVIEW_PROVIDER_UNCONFIGURED`. `need` lists the variables among the adapter's required ones that are **unset** (`missingVoiceEnv`) |
+| `KP_ALLOW_CLI_ENGINE=1` | **Production only:** lifts the consumer-terms veto on the Claude CLI engine. Without it, under `NODE_ENV=production`, the engine is `consumer_terms_policy`, and the adapter adds `KP_ALLOW_CLI_ENGINE` to its required env, so `need` names it while it is unset. (A value that is set but not truthy, such as `0`, still vetoes the engine, but no longer appears in `need`. The logged reason still says `consumer_terms_policy`.) Setting it is an **operator-owned consequence**: a consumer seat, no DPA, and possible training use ([llm-provider-layer.md](../../architecture/llm-provider-layer.md), "The CLI engine is refused in production") |
+| `KP_OFFLINE` | Seals the engine (`offline_policy`), because the CLI reaches Anthropic's cloud |
+| `KP_VOICE_PROVIDER=relay` | Makes the relay the default for new links. It is last in `VOICE_PROVIDER_ORDER`, so otherwise it is picked only when it is the only configured provider |
+| `KP_RELAY_ENGINE=scripted` | A keyless, canned interviewer for e2e and demos. It uses no model and no network, and it is **ignored under `NODE_ENV=production`** |
+| `KP_RELAY_MODEL`, `KP_CLAUDE_CLI` | The CLI model and binary |
+| `WHISPER_BIN`, `WHISPER_MODEL_DIR`, `WHISPER_MODEL`, `WHISPER_THREADS`, `WHISPER_TIMEOUT_MS` | whisper.cpp (`packages/voice-stt/README.md`, "Providers"). The relay's own 20 s cap still applies |
+| `PIPER_BIN`, `PIPER_VOICE_DIR` | Piper for `/speak` (`packages/voice-tts/README.md`) |
+
+### Keyless behaviour
+
+- **No `claude`, the offline seal, or the production veto:** the adapter reports itself
+  unavailable. `/connect` answers `INTERVIEW_PROVIDER_UNCONFIGURED` 503 and logs
+  `[interview:connect] provider relay unavailable: <reason>`. A `/turn` on a live
+  session answers `INTERVIEW_ENGINE_UNAVAILABLE` 503. The reason goes only to the
+  operator's log.
+- **No whisper:** every voice turn stores the browser's caption with
+  `fidelity: "browser"`, and the call continues.
+- **No Piper:** `/speak` answers `TTS_UNAVAILABLE`, and the browser keeps its own
+  `speechSynthesis` voice.
+- **`KP_RELAY_ENGINE=scripted`** runs the whole flow with no key and no model, outside
+  production.
+
+### Known gaps
+
+- **No barge-in.** The candidate cannot interrupt a reply, and only one turn is in
+  flight at a time.
+- **No heartbeat between turns.** The relay ignores the `/api/interview/director`
+  heartbeat, and directives are decided only on a turn. A candidate who stays silent
+  gets no nudge from the clock until they speak.
+- **An abandoned turn holds the session for 90 s.** If a tab closes mid-turn, the turn
+  stays unanswered, and a different `clientTurnId` is answered `INTERVIEW_TURN_BUSY`
+  until the claim is older than `RELAY_CLAIM_STALE_MS`.
+- **Voice latency is not measured.** The measured ~1.4–1.6 s p50 covers typed turns
+  only. whisper.cpp and TTS add more, and that has not been measured yet.
+- **The scripted engine is canned.** It exercises the plumbing and does not interview.
+- **No recruiter surface renders `fidelity` yet.** It is recorded on the event row.
 
 ## Keyless / degraded behavior
 

@@ -17,7 +17,7 @@ test("voice is on only for KP_VOICE_INTERVIEW=1 exactly", () => {
 
 test("the predicate catches session-starting doors, by whole segment", () => {
   for (const p of [
-    "/interview/abc", "/interview", "/api/interview/connect", "/api/interview/create", "/api/interview/director",
+    "/interview/abc", "/interview", "/api/interview/connect", "/api/interview/create", "/api/interview/director", "/api/interview/turn", "/api/interview/speak",
     "/api/interview/simulate", "/api/interview/simulate/attach", "/api/intake/i1/voice-connect",
     "/api/intake/i1/voice-turn", "/api/intake/i1/voice-complete", "/api/jobs/j1/interview-kit/rehearse",
   ]) assert.equal(isVoiceInterviewPath(p), true, p);

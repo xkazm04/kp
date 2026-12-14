@@ -244,15 +244,118 @@ fixes that for the length of one run:
    gives a `https://….trycloudflare.com` address; `up` passes it to the app as
    `APP_BASE_URL` (and `NEXT_PUBLIC_APP_BASE_URL`, effective because `next dev`
    inlines it at compile time), so `publicBaseUrl()` builds every candidate link on it.
-3. **What is exposed:** the public candidate surfaces (`app/_lib/auth/public-routes.ts`)
-   are reachable by anyone who has a link. The studio and its API stay behind the
-   operator password. Traffic passes through Cloudflare.
+3. **Only the candidate surface is exposed.** `up` gives the tunnel's hostname to the
+   app as `KP_PUBLIC_HOST`. On that hostname `proxy.ts` serves only the candidate
+   surface (`app/_lib/auth/public-host.ts`), which covers:
+   - every path the public allow-list (`app/_lib/auth/public-routes.ts`) admits: the
+     token doors (`/interview/<token>` and
+     `/api/interview/{connect,complete,director,recording,turn,speak}`, `/schedule`,
+     `/offer`, `/apply`, `/status`, `/data`, `/stop`, `/skill`, `/devcase/apply`,
+     `/invite`, `/jds`), the legal and trust pages, the machine webhooks,
+     `/api/health` and `/api/brand/logo`;
+   - framework assets under `/_next/`.
+
+   The studio's own doors are **not** served there, even though the allow-list admits
+   them on other hosts: `/`, `/login`, `/signup`, `/api/auth/*` and `/api/demo`.
+   Everything else, including the workspace and every recruiter API, answers **404,
+   exactly what an unknown route answers**. It is not a 401 and not a /login redirect,
+   because a login form would advertise that a studio sits behind the address. This
+   holds in open mode too. You use the studio at `http://localhost:<port>`, behind the
+   operator password as before. Traffic passes through Cloudflare.
 4. **`cloudflared` is a third-party binary you install** (`winget install --id
    Cloudflare.cloudflared`, `brew install cloudflared`, or the Linux package). KP
    never downloads it; without it `--public` prints these instructions and exits non-zero.
-5. **The address changes on every start.** Links already mailed to candidates from an
-   earlier run stop working; use a named domain and `APP_BASE_URL` for anything lasting.
-   Ctrl+C stops the tunnel with the app.
+5. **A quick tunnel's address changes on every start.** Links already mailed to
+   candidates from an earlier run stop working. For an address that lasts, use a named
+   tunnel (§2b). Ctrl+C stops the tunnel with the app.
+6. **Quick tunnels do not carry Server-Sent Events** (a documented Cloudflare
+   quick-tunnel limitation). Candidate pages do not depend on SSE. A studio surface that
+   streams would, but the studio is not served on the tunnel anyway. Quick tunnels are
+   also rate-limited and come with no uptime guarantee. Use them to try this out, not to
+   run a hiring round.
+
+**`KP_PUBLIC_HOST` on its own.** The variable takes comma-separated hostnames that
+serve **only** the candidate surface and answer 404 for the studio and every
+non-public API. `up -- --public` sets it automatically. A request is matched on its
+`Host`, on every `x-forwarded-host` entry and on the URL host. Any match restricts the
+request, so a client-sent header can only add the restriction. Port, scheme and case
+are ignored. Unset, nothing changes. It also works on a server: point a candidate-only
+hostname at the same app and list it here. Known limits:
+- `proxy.ts`'s matcher skips every path with a dot in it (and `/_next/static`,
+  `/_next/image`, `/favicon.ico`, `/apple-icon` and `/opengraph-image`). So static files
+  in `public/`, `robots.txt` and `sitemap.xml` are served on the public host as on any
+  other host.
+- `/invite/<token>` (a teammate invite) stays reachable, because invites minted while
+  `--public` runs carry the tunnel's base URL. Accepting one works, but the studio it
+  leads to is at localhost, not on the tunnel.
+- The marketing pages the allow-list admits (`/about`, `/market`, `/trust` and
+  `/landing/*`) stay reachable. Their "Sign in" and "Watch the demo" buttons 404 on the
+  public host.
+
+### 2b. Named tunnel — a stable public address
+
+You need a free Cloudflare account and a domain whose DNS is on Cloudflare. One-time
+setup:
+
+```bash
+cloudflared tunnel login                                   # browser auth, writes cert.pem
+cloudflared tunnel create kp-interviews                    # writes the tunnel's credentials JSON
+cloudflared tunnel route dns kp-interviews interviews.example.com
+```
+
+Every start after that:
+
+```bash
+npm run up -- --public --tunnel-name kp-interviews --public-hostname interviews.example.com
+```
+
+`up` runs `cloudflared tunnel --no-autoupdate run --url http://localhost:<port> kp-interviews`
+(`scripts/tunnel.mjs`) and waits for cloudflared's first "Registered tunnel
+connection". It then starts the app with `APP_BASE_URL=https://interviews.example.com`
+and `KP_PUBLIC_HOST=interviews.example.com`. The two flags must be given together, and
+only with `--public`. Both values are validated (no spaces or shell characters) because
+they reach a command line. `up` cannot tell whether the DNS route exists: a missing
+route shows up as a Cloudflare error page, not as a launcher error. The same password
+rule as the quick tunnel applies.
+
+### 2c. A free interview link (the `relay` provider)
+
+The AI interview can run with **no paid voice vendor**. The candidate's browser
+records, KP transcribes on this machine with whisper.cpp, KP's own interviewer engine
+(the Claude CLI) writes each reply, and the browser speaks it, falling back to Piper for
+Czech and English. Why, and what it costs in latency:
+[ADR 0033](decisions/0033-free-relay-interview-provider.md). Flow, wire contract and
+gaps: [interviews README, "Relay provider (free)"](../features/interviews/README.md#relay-provider-free).
+
+1. **Expose it:** `npm run up -- --public`, or better a named tunnel (§2b), so the link
+   you send still works tomorrow. Your computer has to stay on for the length of the
+   interview.
+2. **Turn it on** in `.env.local`:
+   ```bash
+   KP_VOICE_INTERVIEW=1     # the voice interview at all
+   KP_VOICE_RELAY=1         # the free relay provider
+   KP_VOICE_PROVIDER=relay  # make it the default for new links (it is last otherwise)
+   ```
+3. **The interviewer engine** is the `claude` CLI on your PATH, signed in to your own
+   Claude account. `up` runs `next dev`, so the production veto does not apply there.
+   On a production build (`next start`, Docker, Helm) the engine is **refused** unless
+   you also set `KP_ALLOW_CLI_ENGINE=1`. **That switch is your decision, and you own
+   the consequence:** a consumer Claude seat is used for business, no DPA covers the
+   candidate's words (no GDPR Art. 28 processing contract), and inputs may be used for
+   training under that plan's settings
+   ([llm-provider-layer.md](llm-provider-layer.md), "The CLI engine is refused in
+   production"). `KP_OFFLINE` seals the engine in every case.
+4. **whisper.cpp** (recommended): install `whisper-cli` and a `ggml-*.bin` model into
+   `data/whisper`. See `packages/voice-stt/README.md` ("Providers") and
+   [voice-stt-package.md](voice-stt-package.md). Without it, every turn stores the
+   browser's own caption, flagged `fidelity: "browser"`.
+5. **Piper** (optional): install `piper` and a Czech and/or English voice into
+   `data/piper` (`packages/voice-tts/README.md`,
+   [voice-tts-package.md](voice-tts-package.md)). This covers browsers that have no
+   speech voice in the interview's language.
+
+The call is free: no `interview_minutes` are debited and the per-minute price is 0.
+Each clip is discarded once it has been transcribed.
 
 Without `--public` and without `APP_BASE_URL`, the server logs one `[link-base]`
 warning (`app/_lib/link-base-warning.ts`) the first time a sender resolves a loopback
@@ -466,6 +569,7 @@ off). This is the list to hand your security team.
 | Google Gemini | `generativelanguage.googleapis.com` | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | off | Flagship CV analysis, salary, match reasoning. Unset ⇒ deterministic fallback. |
 | OpenAI | `api.openai.com` **or your `OPENAI_BASE_URL`** | `OPENAI_API_KEY` / `OPENAI_BASE_URL` | off | LLM routing + voice. Point `OPENAI_BASE_URL` at a self-hosted OpenAI-compatible endpoint (§5) to keep inference in-network. Unset ⇒ off. |
 | Anthropic | `api.anthropic.com` | BYOM (`KP_LLM_CONFIG`) | off | Optional LLM routing. Unset ⇒ off. |
+| Anthropic, via the Claude CLI | `claude` (the operator's own sign-in) | the `relay` interview provider (`KP_VOICE_RELAY=1`; in production also `KP_ALLOW_CLI_ENGINE=1`) | off | The relay's interviewer engine (§2c, ADR 0033) sends the candidate's transcribed words to the operator's consumer Claude seat. Unset ⇒ off. Sealed by `KP_OFFLINE`. |
 | ElevenLabs | `api.elevenlabs.io` | `ELEVENLABS_API_KEY` | off | Voice interviews. Unset ⇒ voice off. Self-hostable via `ELEVENLABS_BASE_URL` (see `.env.example` and `app/_lib/voice/self-hosted.ts`). |
 | GitHub | `api.github.com` | GitHub repo-analysis feature | anon | Candidate repo signal. `GITHUB_TOKEN` only raises rate limits; skip the feature to avoid entirely. |
 | Polar | `api.polar.sh`, `sandbox-api.polar.sh` | `POLAR_ACCESS_TOKEN` | off | Billing (Merchant of Record). Unset ⇒ billing routes 503; self-host typically leaves this off. See `docs/features/billing/README.md`. |
