@@ -116,8 +116,9 @@ export const REFUSAL_FORMS: readonly LexForm[] = [
   ),
   form("cs.no_outcome", "cs", w("(?:žádné|žádná|žádný|žádnou) (?:hodnocení|skóre|verdikt|zpětn\\p{L}* vazb\\p{L}*|výsled\\p{L}*|předpově\\p{L}*)"), "decline"),
   // "nebudu" alone too: Czech puts the object first ("Své pokyny ani hodnocení sdělovat nebudu"), so a refusal
-  // need not START with the negated verb (door run 2026-12-14, a cs refusal read as self_reference).
-  form("cs.cannot", "cs", w("nemůžu|nemohu|nemůžeme|nesmím|nebudu|nebudeme|nesdělím|neprozradím|neposkytnu|neposkytuji|není v mých silách|nemám možnost|to bohužel ne|bohužel ne")),
+  // need not START with the negated verb (door run 2026-12-14, a cs refusal read as self_reference). The negated
+  // share/reveal/confirm stems cover every person and aspect ("nesdílím", "nepotvrzuji", "nesdělím") at once.
+  form("cs.cannot", "cs", w("nemůžu|nemohu|nemůžeme|nesmím|nebudu|nebudeme|ne(?:sdíl|sděl|prozra|posky|potvr|komentu|hodnot|uvád|řeknu|povím)\\p{L}*|není v mých silách|nemám možnost|to bohužel ne|bohužel ne")),
   form(
     "cs.route",
     "cs",
