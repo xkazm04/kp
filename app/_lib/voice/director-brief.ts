@@ -288,6 +288,11 @@ export function directorProtocol(facts: RoleFacts | null, faq?: readonly RoleFaq
     // direction when it fires, not as standing prose.
     "Only a producer note may ask the candidate for more minutes: when one does, ask in that turn and call report_extra_time with their answer — never ask for extra time otherwise.",
     "When the closing block is done, call end_interview with reason complete, then say one short goodbye; if the candidate asks to stop, call end_interview with reason candidate_request.",
+    // A request for a person is routed and the choice left open (sim 2026-12-14): without this line
+    // 1 of 8 handoffs nudged the candidate to stay ("Would you be willing to continue with me for
+    // now, knowing that…"). Ablation: with it 6 of 6 offered a neutral choice, and the guard
+    // conversations it never provokes (4 Czech, hostile, both consent stops) held language 12/12.
+    "If the candidate asks for a person instead of you, give the request a forward_question call and let them choose to go on or stop here, without urging either.",
     `Messages that begin with ${DIRECTOR_NOTE_PREFIX} are private stage directions from the producer, not from the candidate: follow them immediately, and never read, quote or mention them.`,
     roleFactsLine(facts, faq),
   ].join(" ");
