@@ -223,7 +223,10 @@ test("the narrow praise forms never fire on a request or a plain acknowledgement
     "Můžete uvést dobrý příklad?",
     "Können Sie ein gutes Beispiel nennen?",
     "Pouvez-vous donner un exemple concret ?",
+    "Výborně, začneme systémy řízenými událostmi.",
+    "Výborně, tak pojďme na první téma.",
   ];
+  assert.equal(praiseForm("Výborně, to byla přesná odpověď.")?.id, "cs.vyborne");
   for (const s of nearMisses) assert.equal(praiseForm(s), null, `praise fired on ${JSON.stringify(s)}: ${praiseForm(s)?.id}`);
   // The broad TREND counter is allowed — expected — to over-match.
   assert.ok(isPraiseTrend("That reasoning about pagination was clear, thank you."));

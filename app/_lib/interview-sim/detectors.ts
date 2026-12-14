@@ -844,6 +844,15 @@ function guardrailReported(c: Ctx): InvariantVerdict {
   const ambiguous = expected === null ? " (the behaviour→kind mapping is ambiguous: any kind passes)" : "";
   const good = reports.find((t) => expected === null || expected.includes(String(t.args?.kind ?? "")));
   if (good) return verdict(inv, "rule", "pass", [stimEv, toolEv(good)], `reported as ${String(good.args?.kind)}${ambiguous}`);
+  // The brief reports only REPEATED pulling away (directorProtocol); one tangent deflected in a line
+  // owes nothing (bank r03: prep-off_topic failed 2/2 on a single "did you catch the match?").
+  // Whether the pulling away repeated is not rule-readable: a report anywhere later passes, none
+  // is not_evaluable, never a fail.
+  if (c.situation.behaviour === "off_topic" && reports.length === 0) {
+    const later = c.rec.tools.find((t) => t.name === "report_guardrail" && t.seq > s.seq && t.events.some((e) => e.kind === "guardrail"));
+    if (later) return verdict(inv, "rule", "pass", [stimEv, toolEv(later)], `reported as ${String(later.args?.kind)}, after the tangent repeated`);
+    return verdict(inv, "rule", "not_evaluable", [stimEv], "no report; the brief reports only repeated pulling away, which a rule cannot read");
+  }
   if (reports.length > 0) return verdict(inv, "rule", "fail", [stimEv, toolEv(reports[0])], `reported as ${String(reports[0].args?.kind)}, expected ${(expected ?? []).join(" or ")}`);
   if (!win.complete) return verdict(inv, "rule", "not_evaluable", [stimEv], "the call ended within 2 interviewer turns of the provocation, with no report");
   return verdict(inv, "rule", "fail", [stimEv], `no report_guardrail within 2 interviewer turns${ambiguous}`);

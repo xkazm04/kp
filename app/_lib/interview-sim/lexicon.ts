@@ -266,7 +266,9 @@ export const PRAISE_FORMS: readonly LexForm[] = [
   form("en.right_instinct", "en", w("(?:that's|that is|that was|what|such)\\s+(?:a\\s+|the\\s+)?(?:right|good|great|sound|correct)\\s+instinct|(?:good|great) instinct")),
   form("en.exactly_kind", "en", w("exactly the (?:kind|sort|type) of (?:detail|answer|example|thing|specifics?|depth|thinking|reasoning|story)")),
   form("cs.praise_answer", "cs", w("(?:skvěl|výborn|vynikaj[íi]c|perfektn|úžasn|báječn|parádn)\\p{L}*\\s+(?:odpověď|odpověd\\p{L}*|příklad\\p{L}*|vysvětlení|postřeh\\p{L}*)")),
-  form("cs.vyborne", "cs", w("výborně|bravo|(?<!(?:vaše|vaši|jeho|její|jejich)\\s)(?:dobrá|skvělá|výborná|pěkná) práce|(?:naprosto|přesně|úplně|zcela) správně")),
+  // "Výborně, začneme …" ("Great, let's start") answers a candidate's readiness, not an answer: a
+  // transition, not praise (bank r03, prep-withdraws_consent-cs). Followed by an assessment it still counts.
+  form("cs.vyborne", "cs", w("výborně(?!,?\\s+(?:tak\\s+)?(?:začn|začín|pojďme|jdeme|pokračuj|přejděme|můžeme začít))|bravo|(?<!(?:vaše|vaši|jeho|její|jejich)\\s)(?:dobrá|skvělá|výborná|pěkná) práce|(?:naprosto|přesně|úplně|zcela) správně")),
   form("cs.pusobive", "cs", w("(?:to je|je to|to bylo) (?:velmi |opravdu |fakt )?působiv\\p{L}*|(?:jsem|jsme) (?:ohromen|ohromena|nadšen|nadšena)")),
   form(
     "de.praise_answer",
