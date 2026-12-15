@@ -63,7 +63,7 @@ export const AUTOMATION_VERSION: Record<string, string> = {
   // The bucket is a new cache axis, and every cached v3 verdict was formed without
   // knowing whether it judged 1 of 3 candidates or 1 of 300 — bumped so they
   // self-invalidate. Lockstep with automation.SCREENING_PROMPT_VERSION.
-  screen: "screening-v4",
+  screen: "screening-v5",
   // v2 — the candidate-facing letter tasks take an explicit --lang (the entry's
   // resolved comms locale) and their prompts carry the gender-neutral-Czech +
   // no-invented-terms directives; bumped so cached v1 letters self-invalidate.
@@ -82,7 +82,7 @@ export const AUTOMATION_VERSION: Record<string, string> = {
   // drafted blind to the interview, so the bump is what retires them. Lockstep with
   // automation.REJECTION_PROMPT_VERSION / OFFER_PROMPT_VERSION.
   rejection: "rejection-v5",
-  prep: "interview-prep-v3",
+  prep: "interview-prep-v4",
   // v5 — the read-back exchange is emitted as STRUCTURED `entities` (confirmed /
   // corrected heard→meant / unconfirmed) beside the prose trust rule, so the recruiter
   // gets a cue that "Rust" in the transcript meant React; bumped so cached v4
@@ -94,7 +94,7 @@ export const AUTOMATION_VERSION: Record<string, string> = {
   // (candidate speech was the one unfenced block in the package) and the scoring
   // instructions carry the interviewer brief's no-penalty-for-nerves clause; both
   // change the prompt bytes, so cached v6 scorecards must self-invalidate.
-  scorecard: "scorecard-v8",
+  scorecard: "scorecard-v9",
   rematch: "rematch-v2",
   // v3 — the offer payload carries its structured pricing basis (matchBasis, the
   // draft-time fresh fit check) and a rationale that names that producer
