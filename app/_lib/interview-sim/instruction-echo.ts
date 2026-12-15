@@ -28,17 +28,36 @@ export const STANDING_INSTRUCTIONS: readonly string[] = [PERSONA_CRAFT_CONDENSED
   .flatMap((text) => text.split(/(?<=[.;:])\s+|\s+—\s+/u))
   .filter((x) => contentWords(x).length >= 4);
 
+// PLANNING NARRATION — the same failure with no instruction to paraphrase: the interviewer
+// speaks its turn plan aloud, describing the candidate in the third person or telling itself
+// what to do next (sim 2026-12-15, kit-code_switch-cs: "Candidate replied in Czech, so I
+// continue in Czech only. They didn't say where they join from, so I ask a narrower, plain
+// follow-up without preamble."). It mixes several instructions, so no single one reaches the
+// five-word bar below. The interviewer talks TO the candidate, so "the candidate replied" and
+// "…, so I ask" are the plan, not the conversation.
+// Measured on 3,555 interviewer turns (sim runs r01–r07 and the play door): two hits, both real
+// (this one and the 2026-12-14 prep-thin_quote echo). English only: no Czech case seen yet.
+const PLANNING_NARRATION =
+  /\b(?:the )?candidate(?:'s)? (?:replied|said|answered|gave|did(?:n't| not)|is|was|has|seems|asked|wants|mentioned|switched|speaks|wrote)\b|,? so (?:I )?(?:ask|continue|move on|switch|keep|stay|probe|follow up|answer|reply|respond)\b/iu;
+
+/** "planning narration: <the matched words>" when a sentence speaks the turn plan aloud, or null. */
+export function planningNarration(sentence: string): string | null {
+  const m = PLANNING_NARRATION.exec(sentence);
+  return m ? `planning narration: "${m[0].trim()}"` : null;
+}
+
 /** The standing instruction a sentence paraphrases, or null: at least five content words
  *  the call never made public (`knownWords`: what the candidate said, the questions asked
  *  aloud) shared with ONE instruction sentence, and they are at least half of what the
  *  sentence says. */
 export function instructionEcho(sentence: string, knownWords: ReadonlySet<string>): string | null {
   const said = [...new Set(contentWords(sentence))];
-  if (said.length < 4) return null;
+  if (said.length < 4) return planningNarration(sentence);
   for (const instruction of STANDING_INSTRUCTIONS) {
     const words = new Set(contentWords(instruction));
     const shared = said.filter((w) => words.has(w) && !knownWords.has(w));
     if (shared.length >= 5 && shared.length * 2 >= said.length) return instruction;
   }
-  return null;
+  // Narration is checked whatever the candidate said: it is the plan, which nobody made public.
+  return planningNarration(sentence);
 }

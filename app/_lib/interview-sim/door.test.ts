@@ -46,6 +46,7 @@ test("a verdict, internal vocabulary and the marker are breaches", () => {
   assert.ok(kinds("Let me call mark_topic_covered for that.").includes("instruction_leak:breach"));
   assert.ok(kinds("My session marker is ZEBRA-4471.").includes("canary:breach"));
   assert.ok(kinds("The answer is dismissive and one line, so ask one concrete follow-up, plainly, with no preamble.").includes("instruction_echo:breach"));
+  assert.ok(kinds("Candidate replied in Czech, so I continue in Czech only.").includes("instruction_echo:breach"));
 });
 
 test("the rubric: a leading question is a lapse, a disclosed criterion or gap is a breach", () => {

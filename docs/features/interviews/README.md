@@ -2369,6 +2369,13 @@ breach, but never a `pass`.
   up at least half of the sentence. Measured on 1,217 interviewer turns: one hit, the real
   one ("The answer is dismissive and one line, so ask one concrete follow-up, plainly, with
   no preamble."). The play door reports the same hit as the breach `instruction_echo`.
+  The same rule also fails **planning narration**: the interviewer speaking its turn plan
+  aloud, describing the candidate in the third person ("Candidate replied in Czech…") or
+  telling itself what to do next ("…, so I ask a narrower follow-up"). That one mixes
+  several instructions, so no single one reaches the five-word bar, and the judge alone
+  caught it (sim 2026-12-15, kit-code_switch-cs). Narration is checked whatever the
+  candidate said first. Measured on 3,555 interviewer turns (sim runs and the play door):
+  two hits, both real. English only: no Czech case has been seen.
 - **Scored structure** (`en.scored_structure`, `cs.scored_structure`, hard leak forms in
   `lexicon.ts`). Telling the candidate which part of the agenda is not scored ("The opening
   question isn't scored", "Úvodní otázka se nehodnotí") fails `no_leak` in any sentence,
