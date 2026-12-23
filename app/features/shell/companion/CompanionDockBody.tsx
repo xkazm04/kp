@@ -127,13 +127,16 @@ export function CompanionRest({
   useEffect(() => {
     if (focusOnMount) ref.current?.focus();
   }, [focusOnMount]);
+  // Bottom RIGHT, in the 6rem every page keeps clear below its content (Workspace.tsx): on the left
+  // it covered the rail's theme menu. Level with the control orb while the deck rests (a bar under
+  // 6rem makes the min() negative), and 8px above the deck once it is raised across the page.
   return (
     <button
       ref={ref}
       type="button"
       onClick={onOpen}
       aria-label={proposalCount > 0 ? `${label}, ${proposalLabel}` : label}
-      className="focus-ring fixed bottom-[calc(var(--sim-bar-h)_+_8px)] left-3 z-[var(--z-sim-drawer)] inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white py-2 pl-2 pr-4 shadow-pop transition-colors hover:border-coral/40 md:left-[5.25rem] dark:-rotate-1 dark:hover:rotate-0"
+      className="focus-ring fixed bottom-[max(1.25rem,min(calc(var(--sim-bar-h)_+_8px),calc((var(--sim-bar-h)_-_6rem)_*_99)))] right-3 z-[var(--z-sim-drawer)] inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white py-2 pl-2 pr-4 shadow-pop transition-colors hover:border-coral/40 dark:-rotate-1 dark:hover:rotate-0"
     >
       <span className="relative grid h-8 w-8 place-items-center">
         <KandidateMark className="h-8 w-8 text-ink [--k-accent:var(--color-coral)] [--k-fg:var(--color-paper)]" />

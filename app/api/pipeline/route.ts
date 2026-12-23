@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { boardEntryView, countRejectedByLane, createPipelineEntry, listPipeline, pipelineEntryIdFor } from "@/app/_lib/db/pipeline";
+import { boardEntryView, countRejectedByLane, createPipelineEntry, listPipelinePage, pipelineEntryIdFor } from "@/app/_lib/db/pipeline";
+import { withDemoStamp } from "@/app/_lib/db/pipeline-demo";
 import { getPipelineAxis } from "@/app/_lib/pipeline-axis-server";
 import { getInterviewPlan } from "@/app/_lib/interview-plan";
 import { knownStageIds } from "@/app/_lib/pipeline-axis";
@@ -43,7 +44,12 @@ export const GET = withWorkspace(async (ws: string) => {
     // to ride out verbatim, which put the candidate's `contact`, `locale`, the consent
     // columns, `anonymizedAt`, `workspaceId` and the two devcase ids on every 30s poll
     // although no consumer of this payload reads any of them.
-    const entries = withTransferScores(withCanonicalScoresCached(listPipeline(ws), ws), ws).map(boardEntryView);
+    // `truncated`: the read stops at PIPELINE_BOARD_CAP. It used to stop there in silence, so
+    // row 2001 vanished from every view without a word; a view that draws the whole pipeline
+    // (One) states the cut instead (docs/features/pipeline/README.md).
+    const page = listPipelinePage(ws);
+    // `demo` per row: a seeded demo record vs the workspace's own (withDemoStamp).
+    const entries = withDemoStamp(withTransferScores(withCanonicalScoresCached(page.entries, ws), ws), ws).map(boardEntryView);
     // The board's columns ride out WITH the entries, resolved for this workspace.
     // They used to be the compile-time PIPELINE_STAGES name list, which the board
     // ignored in favour of importing the same constant — so the payload field
@@ -58,6 +64,7 @@ export const GET = withWorkspace(async (ws: string) => {
     // this payload (GET /api/pipeline/rejected serves them on demand).
     return NextResponse.json({
       entries,
+      truncated: page.truncated,
       stages: axis.stages,
       retiredStages: axis.retired,
       plan: getInterviewPlan(ws),

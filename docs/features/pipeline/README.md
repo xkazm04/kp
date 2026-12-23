@@ -1401,6 +1401,23 @@ workspace therefore hydrates 2000 rows and says so, instead of running `rowToEnt
 focus. `rowCap` is tests only — a caller cannot raise the ceiling. Pinned by
 `pipeline-store.test.ts`.
 
+`GET /api/pipeline` carries that flag as `truncated: boolean` beside `entries`. It used to read
+the page and drop the flag, so entry 2001 vanished from every view without a word. The cap is
+not raised; the cut is now stated. A view that draws the whole pipeline at once (One) says
+that people are missing instead of showing a total that is quietly short. Pinned by
+`app/api/pipeline/board-truncated.test.ts`, which is proven red against a route that answers
+`false` unconditionally.
+
+Each board row also carries `demo: boolean` (`GET /api/pipeline` and `GET /api/pipeline/rejected`,
+through `withDemoStamp` and `boardEntryView`). It is true when the entry has a
+`pipeline_events` row of `kind = 'matched'`. The demo seeder is the only writer of that kind
+(`SEED_SIGNATURE_KIND`, `app/_lib/calibration-outcomes.ts`), so the stamp is the seed's own
+signature rather than a name or id pattern. `seededEntryIds` reads it in one workspace-scoped
+query per board read. A view that marks demo data (One shows "demo" only while seeded entries
+exist) reads this field and never guesses. Pinned by `board-truncated.test.ts` (a seeded `pe-*`
+row is stamped, a row inserted after it is not) and by the board projection's key list in
+`pipelineBoardProjection.test.ts`.
+
 The second half is the drag-move. It used to `await load()` in a `finally`, paying for a
 full board re-read on top of the optimistic write to learn the one thing it already knew.
 The route answers `set_stage` with the moved row, so the success path applies **that** —

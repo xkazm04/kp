@@ -67,12 +67,14 @@ const OMITTED = [
   "devSubmissionId",
 ];
 
-test("the board view carries exactly the allowlist plus the three stamped scores", () => {
+test("the board view carries exactly the allowlist plus the three stamped scores and the demo stamp", () => {
   const view = boardEntryView(stamped);
   assert.deepEqual(
     Object.keys(view).sort(),
-    [...BOARD_ENTRY_FIELDS, "canonicalScore", "scoreProvenance", "transferScore"].sort()
+    [...BOARD_ENTRY_FIELDS, "canonicalScore", "scoreProvenance", "transferScore", "demo"].sort()
   );
+  // Unstamped is false, never undefined: a reader must not have to tell absent from "not demo".
+  assert.equal((view as { demo?: unknown }).demo, false);
 });
 
 test("no unread store column reaches the wire — contact above all", () => {

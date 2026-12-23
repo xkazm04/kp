@@ -38,11 +38,11 @@ const STORE = "app/_lib/db/pipeline.ts";
 const ADD_DOOR = "app/api/pipeline/route.ts";
 const MIGRATION_ROUTE = "app/api/pipeline/stage-migration/route.ts";
 
-const G_STORE_MIGRATE: Guard = { file: STORE, line: 1229, needle: 'stageHasRole(leg.toStage, "terminal", toAxis)' };
-const G_STORE_ACT: Guard = { file: STORE, line: 3688, needle: 'opts?.outcome === "offer_accepted"' };
+const G_STORE_MIGRATE: Guard = { file: STORE, line: 1235, needle: 'stageHasRole(leg.toStage, "terminal", toAxis)' };
+const G_STORE_ACT: Guard = { file: STORE, line: 3694, needle: 'opts?.outcome === "offer_accepted"' };
 const G_SET_STAGE: Guard = { file: ENTRY_ACTION, line: 443, needle: 'if (stageHasRole(to, "terminal", axis))' };
 const G_ACCEPT: Guard = { file: ENTRY_ACTION, line: 546, needle: "acceptWouldReachTerminal(current.stage, axis)" };
-const G_ADD: Guard = { file: ADD_DOOR, line: 174, needle: 'stageHasRole(body.stage, "terminal", axis.stages)' };
+const G_ADD: Guard = { file: ADD_DOOR, line: 181, needle: 'stageHasRole(body.stage, "terminal", axis.stages)' };
 const G_MIGRATION_ROUTE: Guard = { file: MIGRATION_ROUTE, line: 109, needle: 'stageHasRole(toStage, "terminal", next.stages)' };
 
 // ---- 1. SQL writers: `file#function` -> statements that write the stage column ----

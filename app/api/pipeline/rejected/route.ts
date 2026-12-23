@@ -3,6 +3,7 @@ import { jsonRefusal, safeJsonError } from "@/app/_lib/api-response";
 import { withWorkspace } from "@/app/_lib/auth/workspace-context";
 import { requireOperator } from "@/app/_lib/auth/require-operator";
 import { boardEntryView, listRejectedForLane } from "@/app/_lib/db/pipeline";
+import { withDemoStamp } from "@/app/_lib/db/pipeline-demo";
 import { withCanonicalScoresCached } from "@/app/_lib/pipeline-score-cache";
 import { withTransferScores } from "@/app/_lib/pipeline-transfer-score";
 
@@ -23,7 +24,7 @@ export const GET = withWorkspace(async (ws: string, request: NextRequest) => {
     // Same score stamps the board rows carry, so a rejected ticket shows the score the
     // candidate was judged on rather than a bare snapshot.
     const items = listRejectedForLane(lane, ws);
-    const stamped = withTransferScores(withCanonicalScoresCached(items.map((r) => r.entry), ws), ws);
+    const stamped = withDemoStamp(withTransferScores(withCanonicalScoresCached(items.map((r) => r.entry), ws), ws), ws);
     const rejected = items.map((r, i) => ({ ...r, entry: boardEntryView(stamped[i]) }));
     return NextResponse.json({ rejected });
   } catch (error) {

@@ -122,8 +122,8 @@ e2e/                          # Playwright. The subset below is DECLARED as
                               # + token-doors-axe (axe on the public offer, erasure
                               #   and invite token doors; the /status timeline and
                               #   /skill sweeps skip when no seeded data mints them)
-                              # + one-interface (the One tab: counts, a profile
-                              #   sheet, a held letter approved by a NAMED person and
+                              # + one-interface (the One tab: counts, a person
+                              #   opened, a held letter approved by a NAMED person and
                               #   released `queued`, and both refusal sentences — the
                               #   server needs KP_OPERATOR_NAME)
                               # + analyze-cohort (the production Analyze studio: the

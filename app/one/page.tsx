@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { hasEnteredWorkspace } from "@/app/_lib/auth/home-gate-server";
-import { OneShell } from "@/app/features/one/OneShell";
+import { OneLive } from "@/app/features/one/frame/OneLive";
 
 // /one — the recruiter's AI-conducted home as a full page (spark `one-interface`;
 // docs/design/one-interface.md). Round 5: One is also a workspace tab (`/?tab=one`, the
-// same shell in its `tab` frame); this page is its full-viewport alias, in the `page`
-// frame — the brand, the Console link and Ctrl/⌘ K back to `/`.
+// same lenses in their `tab` frame); this page is its full-viewport alias, in the `page`
+// frame: the brand links back to the workspace, and so does Ctrl/⌘ K.
 //
 // NOT public: it is absent from app/_lib/auth/public-routes.ts, so proxy.ts walls it when
 // a password is set. The page repeats the home gate one layer down (the signed session,
@@ -21,7 +21,9 @@ export default async function OnePage() {
   if (!(await hasEnteredWorkspace())) redirect("/");
   return (
     <Suspense fallback={<div className="min-h-screen bg-paper" />}>
-      <OneShell frame="page" />
+      <div className="h-dvh">
+        <OneLive frame="page" />
+      </div>
     </Suspense>
   );
 }

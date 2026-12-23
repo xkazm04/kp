@@ -63,6 +63,10 @@ export function KeyboardShortcuts({ onSelectTab }: { onSelectTab: (id: Workspace
       }, CHORD_TIMEOUT_MS);
     };
     const onKey = (e: KeyboardEvent) => {
+      // A key a surface already took is not a chord. One's lenses take `?` (their own keys card)
+      // and the rest of their keys in the capture phase while focus is inside them
+      // (app/features/one/keys.ts `owns`), and mark each one handled.
+      if (e.defaultPrevented) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return; // chords are bare keys
       if (isEditableTarget(e.target) || isAnyModalOpen()) return;
       if (e.key === "?") {

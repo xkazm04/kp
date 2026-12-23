@@ -159,17 +159,23 @@ export type BoardScoreStamps = {
  *  instead of re-declaring divergent, partial local row types — those drift silently
  *  from the server the moment a field is renamed. (`import type` is erased at compile
  *  time, so no server code enters the client bundle.) */
-export type PipelineEntryView = Pick<PipelineEntry, (typeof BOARD_ENTRY_FIELDS)[number]> & BoardScoreStamps;
+export type PipelineEntryView = Pick<PipelineEntry, (typeof BOARD_ENTRY_FIELDS)[number]> & BoardScoreStamps & BoardDemoStamp;
+
+/** Whether a board row is a seeded demo record (the demo corpus) rather than the workspace's
+ *  own: stamped by withDemoStamp (./pipeline-demo.ts), carried by {@link boardEntryView}. A view that mixes
+ *  the two (One) must be able to say which is which, and must not claim either when it cannot. */
+export type BoardDemoStamp = { demo?: boolean };
 
 /** Project one stamped store row down to the board payload. Copies the allowlist by
  *  NAME, so a column added to `pipeline_entries` reaches the browser only when somebody
  *  adds it here on purpose — the previous shape leaked every new column by default. */
-export function boardEntryView<T extends PipelineEntry & BoardScoreStamps>(entry: T): PipelineEntryView {
+export function boardEntryView<T extends PipelineEntry & BoardScoreStamps & BoardDemoStamp>(entry: T): PipelineEntryView {
   const view = {} as Record<string, unknown>;
   for (const field of BOARD_ENTRY_FIELDS) view[field] = entry[field];
   view.canonicalScore = entry.canonicalScore ?? null;
   view.scoreProvenance = entry.scoreProvenance ?? null;
   view.transferScore = entry.transferScore ?? null;
+  view.demo = entry.demo === true;
   return view as PipelineEntryView;
 }
 

@@ -828,6 +828,17 @@ The `?` overlay also names the always-mounted control dock's toolbar keys:
 Left/Right and Home/End move focus among controls; Enter/Space activates the
 focused control. Arrow navigation never triggers a control's action.
 
+**A tab may claim a key before the workspace does.** `WorkspaceKeyboardShortcuts`
+listens on `document` in the bubble phase and ignores a keydown that is already
+`defaultPrevented`. A tab that owns its keys listens in the capture phase and
+calls `preventDefault()` only on a key it acted on. The One lenses do this
+(`app/features/one/keys.ts`, `owns()`): `?`, `/`, `1`/`2` and the arrows are the
+lens's own while focus is inside the lens or on what holds it (the body, `<main>`,
+the tab panel), never under a dialog. With focus on the rail, the companion or the
+dock, the same key falls through to the workspace, so `?` opens the workspace
+overlay there. The `g` chords are never taken: they are letters the lenses do not
+bind.
+
 ## `shell/tasks/` — the AI-tasks surface
 
 `?tab=tasks` (labelled **AI tasks**; the id, the chunk and the catalog namespace
