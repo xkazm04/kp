@@ -159,6 +159,15 @@ const UsagePanel = dynamic(() => import("./UsagePanel").then((m) => ({ default: 
 </Defer>
 ```
 
+**Always pass `loading`, even when there is nothing to show (`loading: () => null`).**
+`next/dynamic` adds a `<Suspense>` boundary only when it is given `loading` (or
+`ssr: false`). Without one, a piece that mounts after the first paint suspends the
+nearest boundary above it, and React hides everything inside that until the chunk
+arrives. In the shell that boundary is the whole page: until 2026-12-23 the
+companion dock's idle mount hid the workspace for 150-350 ms on every load, and keys
+pressed then were lost. Pinned by `app/dynamic-boundary.test.ts` and by
+`e2e/shell-tab-state.spec.ts`.
+
 Ordering is declared by **JSX order** inside the staggered container. There is no
 priority registry.
 

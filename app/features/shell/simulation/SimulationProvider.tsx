@@ -14,7 +14,7 @@ import { resumePointOf, type SimResumePoint } from "./simWalkResume";
 
 // The engine + scripted walk, code-split out of the shell's first load: an operator who
 // never starts the demo never downloads it. SimulationRuntime.tsx says when it mounts.
-const SimulationRuntime = dynamic(() => import("./SimulationRuntime").then((m) => ({ default: m.SimulationRuntime })));
+const SimulationRuntime = dynamic(() => import("./SimulationRuntime").then((m) => ({ default: m.SimulationRuntime })), { loading: () => null });
 
 const Ctx = createContext<SimCtx | null>(null);
 export const useSimulation = () => {

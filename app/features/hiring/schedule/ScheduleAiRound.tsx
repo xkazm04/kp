@@ -26,8 +26,7 @@ import { ScheduleAiRoundCompleted } from "./ScheduleAiRoundCompleted";
 // off that surface alone — so the whole interview record was unreachable for the plan
 // that produces it. Code-split like its sibling: it only loads on the click.
 const InterviewTranscriptModal = dynamic(() =>
-  import("./ScheduleInterviewTranscriptModal").then((m) => ({ default: m.InterviewTranscriptModal }))
-);
+  import("./ScheduleInterviewTranscriptModal").then((m) => ({ default: m.InterviewTranscriptModal })), { loading: () => null });
 
 export function ScheduleAiRound({
   calendarEntries,

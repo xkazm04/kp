@@ -10,7 +10,7 @@ import { navLabel, type WorkspaceTabId } from "../tabs";
 // The dialog is only ever needed after a click, so it is its own chunk; hovering or
 // focusing the button starts the download, so the click itself does not wait on it.
 const loadFeedbackDialog = () => import("./FeedbackDialog");
-const FeedbackDialog = dynamic(() => loadFeedbackDialog().then((m) => ({ default: m.FeedbackDialog })));
+const FeedbackDialog = dynamic(() => loadFeedbackDialog().then((m) => ({ default: m.FeedbackDialog })), { loading: () => null });
 const preloadFeedbackDialog = () => {
   void loadFeedbackDialog().catch(() => {
     // Best-effort warm-up: the click imports it for real and surfaces a failure there.

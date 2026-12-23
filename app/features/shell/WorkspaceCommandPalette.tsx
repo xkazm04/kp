@@ -20,7 +20,7 @@ import { useSetupUnfinished } from "./setup/useSetupUnfinished";
 // on idle after mount and again on the trigger's hover/focus, so the first Ctrl/Cmd+K
 // of a session opens as fast as it did when the dialog was in the shell bundle.
 const loadPaletteDialog = () => import("./WorkspacePaletteDialog");
-const PaletteDialog = dynamic(() => loadPaletteDialog().then((m) => ({ default: m.PaletteDialog })));
+const PaletteDialog = dynamic(() => loadPaletteDialog().then((m) => ({ default: m.PaletteDialog })), { loading: () => null });
 let paletteDialogRequested = false;
 function preloadPaletteDialog(): void {
   if (paletteDialogRequested) return;

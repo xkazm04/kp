@@ -33,8 +33,7 @@ import { useCandidateState } from "./state/useCandidateState";
 
 // Code-split like the Schedule tab's mount of the same modal: it loads on the click.
 const InterviewPrepModal = dynamic(() =>
-  import("@/app/features/hiring/schedule/ScheduleInterviewPrepModal").then((m) => ({ default: m.InterviewPrepModal }))
-);
+  import("@/app/features/hiring/schedule/ScheduleInterviewPrepModal").then((m) => ({ default: m.InterviewPrepModal })), { loading: () => null });
 
 export function CandidateModalBody({
   view,

@@ -34,10 +34,9 @@ const InviteLifecyclePanel = dynamic(
   () => import("./ScheduleInviteLifecyclePanel").then((m) => ({ default: m.InviteLifecyclePanel })),
   { loading: () => <div className="reveal-quiet min-h-[4rem]" aria-hidden /> }
 );
-const InterviewPrepModal = dynamic(() => import("./ScheduleInterviewPrepModal").then((m) => ({ default: m.InterviewPrepModal })));
+const InterviewPrepModal = dynamic(() => import("./ScheduleInterviewPrepModal").then((m) => ({ default: m.InterviewPrepModal })), { loading: () => null });
 const InterviewTranscriptModal = dynamic(() =>
-  import("./ScheduleInterviewTranscriptModal").then((m) => ({ default: m.InterviewTranscriptModal }))
-);
+  import("./ScheduleInterviewTranscriptModal").then((m) => ({ default: m.InterviewTranscriptModal })), { loading: () => null });
 
 export function ScheduleTab() {
   const {

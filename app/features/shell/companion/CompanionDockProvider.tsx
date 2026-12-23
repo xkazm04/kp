@@ -26,9 +26,13 @@ import type { CompanionThreadState } from "./useCompanionThread";
  * The dock itself is still code-split (like the sim overlays in
  * WorkspaceSimSurfaces.tsx) and its first commit is still deferred to idle, so
  * an operator who never opens it pays for the seam and none of the surface.
+ *
+ * `loading` is what gives a `dynamic()` its own Suspense boundary. Without it the
+ * dock's idle mount suspended the page's boundary, and every load hid the whole
+ * workspace for 150-350 ms (app/dynamic-boundary.test.ts holds the rule).
  */
 
-const CompanionDock = dynamic(() => import("./CompanionDock").then((m) => ({ default: m.CompanionDock })));
+const CompanionDock = dynamic(() => import("./CompanionDock").then((m) => ({ default: m.CompanionDock })), { loading: () => null });
 
 export type CompanionDockValue = {
   open: boolean;

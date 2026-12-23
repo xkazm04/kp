@@ -62,4 +62,30 @@ test.describe("Workspace tab — state, not URL", () => {
     await expect(page).toHaveURL(CLEAN);
     await expect(page.locator("main")).toBeVisible();
   });
+
+  test("the workspace is never hidden again once it has appeared", async ({ page }) => {
+    // A lazy piece mounted late with no Suspense boundary of its own suspends the page's,
+    // and React hides the whole workspace (display: none) while the chunk downloads. The
+    // chunks are slowed so a warm disk cannot make the gap too short to matter.
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await new Promise((r) => setTimeout(r, 60));
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __hidden: number };
+      w.__hidden = 0;
+      new MutationObserver((ms) => {
+        for (const m of ms) {
+          const el = m.target as HTMLElement;
+          if (el.querySelector?.("main#main") && getComputedStyle(el).display === "none") w.__hidden += 1;
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"] });
+    });
+    for (const url of ["/", "/?tab=analytics"]) {
+      await page.goto(url);
+      // The dock mounts on idle and is the last piece in, so its pill means the load is over.
+      await expect(page.getByRole("button", { name: /ask candi/i }).last()).toBeVisible();
+      expect(await page.evaluate(() => (window as unknown as { __hidden: number }).__hidden)).toBe(0);
+    }
+  });
 });
