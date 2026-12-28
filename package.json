@@ -144,7 +144,7 @@
     "eslint": "^10.14.0",
     "eslint-config-next": "16.5.1",
     "eslint-plugin-i18next": "^6.1.5",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }
